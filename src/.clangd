@@ -1,0 +1,5 @@
+CompileFlags:
+  Add:
+    - -I../include
+    - -target
+    - x86_64-unknown-windows-gnu
