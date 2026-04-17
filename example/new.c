@@ -34,16 +34,15 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	efi_status s = global.boot->memory.get_memory_map(&memory_map_size, NULL, &memory_map_key, &descriptor_size, NULL);
 
 	if (s < 0) {
-        // Add a safety margin of at least 4 descriptors. 
-        // Allocating memory can actually create new map entries!
-        memory_map_size += (descriptor_size * 4);
-        
-        s = global.boot->memory.allocate_pool(EFI_LOADER_DATA, memory_map_size, (void**)&mmap);
-        ON_ERR(s, return s, "Failed to allocate memory map pool\r\n");
-    } else {
-        // If it didn't return 'too small', something else is wrong
-        ON_ERR(s, return s, "Unexpected MMap probe status\r\n");
-    }
+		// Add a safety margin of at least 4 descriptors. 
+		// Allocating memory can actually create new map entries!
+		memory_map_size += (descriptor_size * 4);
+		s = global.boot->memory.allocate_pool(EFI_LOADER_DATA, memory_map_size, (void**)&mmap);
+		ON_ERR(s, return s, "Failed to allocate memory map pool\r\n");
+	} else {
+		// If it didn't return 'too small', something else is wrong
+		ON_ERR(s, return s, "Unexpected MMap probe status\r\n");
+	}
 	printf("Back out\r\n");
 
 	efi_guid_t gSerial = EFI_SERIAL_IO_PROTOCOL_GUID;
@@ -125,20 +124,20 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	asm volatile(
 		"cli\n\t"
 		"lgdt %0\n\t"
-        "pushq $0x10\n\t"            // Push Data Segment selector (0x10)
-        "pushq %%rsp\n\t"            // Push current Stack Pointer
-        "pushfq\n\t"                 // Push Flags
-        "pushq $0x08\n\t"            // Push Code Segment selector (0x08)
-        "pushq %[entry]\n\t"         // Push the address to jump to
-        "movq %[info], %%rdi\n\t"    // Pass boot info pointer to kernel (System V ABI)
-        "iretq"                      // The "Magic" jump
-        :
+		"pushq $0x10\n\t"            // Push Data Segment selector (0x10)
+		"pushq %%rsp\n\t"            // Push current Stack Pointer
+		"pushfq\n\t"                 // Push Flags
+		"pushq $0x08\n\t"            // Push Code Segment selector (0x08)
+		"pushq %[entry]\n\t"         // Push the address to jump to
+		"movq %[info], %%rdi\n\t"    // Pass boot info pointer to kernel (System V ABI)
+		"iretq"                      // The "Magic" jump
+		:
 		:
 			"m"(gdt_ptr),
 			[entry] "m"(kernel_entry),
 			[info] "m"(boot_info_addr)
-        : "memory"
-    );
+		: "memory"
+	);
 
 	printf("Back to bootloader\r\n");
 

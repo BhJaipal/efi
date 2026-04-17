@@ -1,5 +1,26 @@
 #include <stdint.h>
 
+asm(
+	/* kernel_main should never return. Halt if it does. */
+	".global kernel_entry                   \n"
+	".text                                  \n"
+	"                                       \n"
+	"kernel_entry:                          \n"
+	"   cli                                 \n"
+	"   leaq stack_top, %rax                \n"
+	"   addq $-16, %rsp                     \n"
+	"   xorq %rbp, %rbp                     \n"
+	"   call kernel_main                    \n"
+	"                                       \n"
+	".halt_loop:                            \n"
+	"   hlt                                 \n"
+	"   jmp .halt_loop                      \n"
+	"                                       \n"
+	".section .note.GNU-stack,\"\",@progbits\n"
+	"                                       \n"
+	".extern stack_top                      \n"
+);
+
 typedef struct s_memory_region_desc {
 	uint32_t type;
 	uint32_t pad;

@@ -32,11 +32,10 @@ OBJ := $(foreach src, $(SRC), $(call SRC_to_OBJ,$(src)))
 
 MAIN = example/new.c
 
-ELF_OBJ = $(foreach src, $(wildcard example/kernel/*), $(subst example,build,$(basename $(src)).o))
+ELF_OBJ = $(foreach src, $(wildcard kernel/*), build/$(basename $(src)).o)
 
 all: help
 
-ONESHELL:
 dir:
 	mkdir -p build/src build/kernel build/example build/iso
 
@@ -48,11 +47,7 @@ build/%.o: %.c
 	$(call PRINT_STEP_CC, "CC", $(<:.c=.o))
 	@$(CC) -Iinclude $(CFLAGS) -Wall -c $< -o $@
 
-build/kernel/%.o: example/kernel/%.asm
-	$(call PRINT_STEP, "AS", $(<:.c=.o))
-	@as $< -o $@
-
-build/kernel/%.o: example/kernel/%.c
+build/kernel/%.o: kernel/%.c
 	$(call PRINT_STEP_CC, "CC", $(<:.c=.o))
 	@gcc $< -c -o $@ -ffreestanding -fno-pie -fPIE -Iinclude/kernel
 
@@ -63,7 +58,7 @@ build/BOOTX64.img: $(call SRC_to_OBJ,$(MAIN)) $(OBJ)
 
 build/kernel.img: $(ELF_OBJ)
 	$(call PRINT_STEP, "LD", $@)
-	@ld -T./example/kernel/kernel.ld -o $@ --entry kernel_entry $^
+	@ld -T./kernel/kernel.ld -o $@ --entry kernel_entry $^
 
 
 build/uefi.img: build/BOOTX64.img build/kernel.img
@@ -120,8 +115,8 @@ iso: build/uefi.iso
 	@printf "\n\r"
 
 .ONESHELL:
-clean: $(OBJ) $(ELF_OBJ) build/example/new.o build/BOOTX64.img build/uefi.img build/kernel.img
-	@for file in $^; do
+clean:
+	@for file in $(wildcard build/**/*.o) $(wildcard build/*.img); do
 		printf "  $(RED)%-7s$(NC)  $(BOLD)%s$(NC)\n" "RM" "$$file"; \
 		rm $$file; \
 	done
