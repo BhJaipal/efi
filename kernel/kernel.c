@@ -1,4 +1,6 @@
 #include <stdint.h>
+#include <port.h>
+#include <atkbd.h>
 
 asm(
 	/* kernel_main should never return. Halt if it does. */
@@ -39,7 +41,6 @@ typedef struct s_boot_video_info {
 
 extern void asm_hlt_loop();
 extern void asm_halt();
-#include <vga.h>
 /**
  * @brief Boot info struct.
  * Contains information passed to the kernel at boot time by the bootloader.
@@ -60,6 +61,13 @@ int new_line_pad = 0;
 
 unsigned char font8x8_basic[128][8];
 
+void clear_line(int y) {
+    for (int i = 0; i < 8; i++) {
+        for (int j = 0; j < pixels_per_scanline; j++) {
+            framebuffer[(y * 8 + i) * pixels_per_scanline + j] = 0;
+        }
+    }
+}
 void print_char(int color, char ch) {
 	if (ch == '\n') {
 		cursor_x = 0;
@@ -67,30 +75,22 @@ void print_char(int color, char ch) {
 		cursor_y += 1;
 		return;
 	}
-	if (ch < ' ' || ch == 0x7f) {
+	if (ch == '\r') {
+		clear_line(cursor_y);
+		cursor_x = 0;
 		return;
 	}
-	if (ch == ' ') {
-		cursor_x++;
+	if (ch <= ' ' || ch == 0x7f) {
+		if (ch == ' ') cursor_x++;
 		return;
 	}
 	for (char i = 0; i < 8; i++) {
 		for (int j = 0; j < 8; j++) {
+			uint32_t *at = 0;
+			at = framebuffer + (cursor_x * 8) + (j) + 1 + ((cursor_y * 8 + i) * pixels_per_scanline);
 			if ((font8x8_basic[ch][i] >> j) & 3) {
-				uint32_t *at = 0;
-				at = framebuffer + (cursor_x * 8) + (j) + 1 + ((cursor_y * 8 + i) * pixels_per_scanline);
 				*at = color;
-				/*
-				at = framebuffer + (cursor_x * 8) + (j) + ((cursor_y * 8 + (i * 2)) * pixels_per_scanline);
-				*at = color;
-				at = framebuffer + (cursor_x * 8) + (j) + ((cursor_y * 8 + (i * 2) + 1) * pixels_per_scanline);
-				*at = color;
-				at = framebuffer + (cursor_x * 8) + (j * 2) + ((cursor_y * 8 + (i * 2)) * pixels_per_scanline);
-				*at = color;
-				at = framebuffer + (cursor_x * 8) + (j * 2) + 1 + ((cursor_y * 8 + (i * 2) + 1) * pixels_per_scanline);
-				*at = color;
-				*/
-			}
+			} else *at = 0;
 		}
 	}
 	cursor_x++;
@@ -104,9 +104,11 @@ void frame_puts(const char *s) {
 		n++;
 	}
 }
+void print_hex(unsigned long x);
+void kbd_disable_translation();
 
 void kernel_main(Boot_Info *boot) {
-	char name[] = "Kernel loaded\nHello Jaipal from 64-bit\nNew line 3";
+	char name[] = "Kernel loaded\nHello Jaipal from 64-bit\nNew line 3\n";
 
 	framebuffer = boot->video_mode_info.framebuffer_pointer;
 	pixels_per_scanline = boot->video_mode_info.pixels_per_scanline;
@@ -114,7 +116,6 @@ void kernel_main(Boot_Info *boot) {
 	uint32_t color = 0;
 	for (int i = 0;  i < 640 * 2; i++) {
 		for (int j = 0; j < 480 * 2; j++) {
-			// color = (((i * j) % 128) << 16) | (((i * j) % 128) << 8) | ((i * j) % 256);
 			char c = j / 10;
 			color = (c << 16) | (c << 8) | c;
 			uint32_t* at = boot->video_mode_info.framebuffer_pointer + i + (j * boot->video_mode_info.pixels_per_scanline);
@@ -123,10 +124,23 @@ void kernel_main(Boot_Info *boot) {
 	};
 
 	frame_puts(name);
-	asm_hlt_loop();
+	kbd_disable_translation();
+
+	while (1) {
+		char status = 0;
+		do {
+			asm volatile ("inb $0x64, %0" : "=a"(status));
+		} while (!(status & 0x1));
+
+		char x = 0;
+		asm volatile ("inb $0x60, %0" : "=a"(x));
+
+		if (x & 0x80) continue;  // ignore key release scancodes
+
+		print_char(0xffffff, '\r');  // clear line first
+		print_hex((unsigned char)x); // then print on the clean line
+	}
 }
-
-
 
 uint64_t strlen(const char *s) {
 	long res = 0;
@@ -134,6 +148,69 @@ uint64_t strlen(const char *s) {
 		res++;
 	}
 	return res;
+}
+
+void print_hex(unsigned long x) {
+    char buf[16];
+    int i = 0;
+
+    if (x == 0) {
+        print_char(0xffffff, '0');
+        print_char(0xffffff, 'x');
+        print_char(0xffffff, '0');
+        return;
+    }
+
+    // build digits low to high
+    while (x) {
+        char ch = x & 0xf;
+        if (ch < 0xa)
+            ch += '0';
+        else
+            ch += 'A' - 0xa;
+        buf[i++] = ch;
+        x >>= 4;
+    }
+
+    print_char(0xffffff, '0');
+    print_char(0xffffff, 'x');
+
+    // print in reverse (high to low)
+    while (i--) {
+        print_char(0xffffff, buf[i]);
+    }
+}
+
+void wait_kbd_write() {
+    char status;
+    do {
+        asm volatile ("inb $0x64, %0" : "=a"(status));
+    } while (status & 0x2);  // wait for input buffer empty
+}
+
+void wait_kbd_read() {
+    char status;
+    do {
+        asm volatile ("inb $0x64, %0" : "=a"(status));
+    } while (!(status & 0x1));  // wait for output buffer full
+}
+void kbd_disable_translation() {
+    // 1. send "read config byte" command
+    wait_kbd_write();
+    outb(0x64, 0x20);
+
+    // 2. read current config
+    wait_kbd_read();
+    unsigned char config = inb(0x60);
+
+    // 3. clear bit 6 (translation bit)
+    config &= ~(1 << 6);
+
+    // 4. write config back
+    wait_kbd_write();
+    outb(0x64, 0x60);
+    wait_kbd_write();
+    outb(0x60, config);
 }
 
 unsigned char font8x8_basic[128][8] = {
