@@ -30,14 +30,14 @@ PRINT_STEP_MSDOS = @printf "  $(CYAN)%-7s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
 SRC := $(wildcard src/*.c) src/efi_stub.S
 OBJ := $(foreach src, $(SRC), $(call SRC_to_OBJ,$(src)))
 
-MAIN = example/new.c
+MAIN = classic/main.c
 
 ELF_OBJ = $(foreach src, $(wildcard kernel/*), build/$(basename $(src)).o)
 
 all: help
 
 dir:
-	mkdir -p build/src build/kernel build/example build/iso
+	mkdir -p build/src build/kernel build/classic build/iso
 
 build/%.o: %.S
 	$(call PRINT_STEP_CC, "CC", $(<:.S=.o))

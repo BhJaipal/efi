@@ -1,0 +1,22 @@
+#!/bin/python3.12
+
+import pybuild.main as pybuild
+
+build = pybuild.Build()
+build["ARCH"] = "x86_64-w64-mingw32-"
+build["GCC"]  = build["ARCH"] + "gcc-win32"
+build["CFLAGS"] = " -ffreestanding -fshort-wchar -mno-red-zone -mabi=ms -Wall -Wextra -Iinclude "
+
+build.target("build/classic/main.o", [
+    build["GCC"] + build["CFLAGS"] + "-c -o build/classic/main.o classic/main.c"
+], ["classic/main.c"])
+
+build.target("build/src/kernel.o", [
+    build["GCC"] + build["CFLAGS"] + "-c -o build/src/kernel.o src/kernel.c"
+], ["src/kernel.c"])
+
+build.target("img", [
+    "@qemu-system-x86_64 -bios /usr/share/ovmf/OVMF.fd -drive file=$<,format=raw -net none"
+], desc=["Bootable image", "Runs build/uefi.img"])
+
+build.run()
