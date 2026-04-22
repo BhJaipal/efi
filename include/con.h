@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_CON
-#define EFI_ELF_CON
+#ifndef CON_H
+#define CON_H
 
 #include "types.h"
 
@@ -221,4 +221,4 @@ typedef struct simple_input_interface_t {
 
 typedef simple_input_interface_t efi_simple_text_in_protocol_t;
 
-#endif // !EFI_ELF_CON
+#endif // !CON_H

@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_API
-#define EFI_ELF_API
+#ifndef API_H
+#define API_H
 #include "devpath.h"
 #include "types.h"
 #include "con.h"
@@ -633,4 +633,4 @@ typedef struct efi_system_table_t {
 
 } efi_system_table_t;
 
-#endif // !EFI_ELF_API
+#endif // !API_H

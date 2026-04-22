@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_TYPES
-#define EFI_ELF_TYPES
+#ifndef TYPES_H
+#define TYPES_H
 
 #ifdef WIN32
 typedef unsigned long long  uint64;
@@ -200,4 +200,4 @@ typedef uint8   iso_639_2_t;
 
 #define ALIGN(x) __attribute__((__aligned__(x)))
 
-#endif // !EFI_ELF_TYPES
+#endif // !TYPES_H

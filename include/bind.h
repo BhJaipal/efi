@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_EFI_BIND
-#define EFI_ELF_EFI_BIND
+#ifndef BIND_H
+#define BIND_H
 
 #include "efi-api.h"
 
@@ -95,4 +95,4 @@ uint64 efi_call10(void *func, uint64 arg1, uint64 arg2, uint64 arg3,
              (uint64)(a5), (uint64)(a6), (uint64)(a7), (uint64)(a8), \
              (uint64)(a9), (uint64)(a10))
 
-#endif // !EFI_ELF_EFI_BIND
+#endif // !BIND_H

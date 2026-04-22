@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_SER_H
-#define EFI_ELF_SER_H
+#ifndef SER_H
+#define SER_H
 #include "types.h"
 
 // Serial protocol
@@ -95,4 +95,4 @@ typedef struct efi_serial_io_protocol_t {
 
 typedef efi_serial_io_protocol_t serial_io_interface_t;
 
-#endif /* ifndef EFI_ELF_SER_H */
+#endif /* ifndef SER_H */

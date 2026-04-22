@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_PXE
-#define EFI_ELF_PXE
+#ifndef PXE_H
+#define PXE_H
 
 #define PXE_INTEL_ORDER         1   // Intel order
 
@@ -72,15 +72,15 @@ typedef pxe_uint16 pxe_media_protocol_t;
 typedef pxe_uint8 pxe_frame_type_t;
 
 typedef struct s_pxe_hw_undi {
-	pxe_uint32 Signature;       // PXE_ROMID_SIGNATURE
-	pxe_uint8 Len;          // sizeof(PXE_HW_UNDI)
-	pxe_uint8 Fudge;            // makes 8-bit cksum equal zero
-	pxe_uint8 Rev;          // PXE_ROMID_REV
-	pxe_uint8 IFcnt;            // physical connector count
-	pxe_uint8 MajorVer;         // PXE_ROMID_MAJORVER
-	pxe_uint8 MinorVer;         // PXE_ROMID_MINORVER
+	pxe_uint32 signature;       // PXE_ROMID_SIGNATURE
+	pxe_uint8 len;          // sizeof(PXE_HW_UNDI)
+	pxe_uint8 fudge;            // makes 8-bit cksum equal zero
+	pxe_uint8 rev;          // PXE_ROMID_REV
+	pxe_uint8 i_fcnt;            // physical connector count
+	pxe_uint8 major_ver;         // PXE_ROMID_MAJORVER
+	pxe_uint8 minor_ver;         // PXE_ROMID_MINORVER
 	pxe_uint16 reserved;        // zero, not used
-	pxe_uint32 Implementation;      // implementation flags
+	pxe_uint32 implementation;      // implementation flags
 	// reserved             // vendor use
 	// pxe_uint32 Status;       // status port
 	// pxe_uint32 Command;      // command port
@@ -96,18 +96,18 @@ typedef union pxe_device {
 	struct {
 		// See S/W UNDI ROMID structure definition for PCI and
 		// PCC BusType definitions.
-		pxe_uint32 BusType;
+		pxe_uint32 bus_type;
 
 		// Bus, device & function numbers that locate this device.
-		pxe_uint16 Bus;
-		pxe_uint8 Device;
-		pxe_uint8 Function;
+		pxe_uint16 bus;
+		pxe_uint8 device;
+		pxe_uint8 function;
 	} PCI, PCC;
 
 	// %%TBD - More information is needed about enumerating
 	// USB and 1394 devices.
 	struct {
-		pxe_uint32 BusType;
+		pxe_uint32 bus_type;
 		pxe_uint32 tdb;
 	} USB, _1394;
 } pxe_device;
@@ -632,7 +632,7 @@ typedef struct {
         pxe_uint64 FragAddr;
 
         // Length of this frame fragment.
-        pxe_uint32 FragLen;
+        pxe_uint32 frag_len;
 
         // Reserved, must be set to zero.
         pxe_uint32 reserved;
@@ -643,12 +643,12 @@ typedef struct {
 typedef struct {
     // Address of first byte of receive buffer.  This is also the first byte
     // of the frame header.
-    pxe_uint64 BufferAddr;
+    pxe_uint64 buffer_addr;
 
     // Length of receive buffer.  This must be large enough to hold the
     // received frame (media header + data).  If the length of smaller than
     // the received frame, data will be lost.
-    pxe_uint32 BufferLen;
+    pxe_uint32 buffer_len;
 
     // Reserved, must be set to zero.
     pxe_uint32 reserved;
@@ -679,4 +679,4 @@ typedef struct {
 
 } pxe_db_receive_t;
 
-#endif /* ifndef EFI_ELF_PXE */
+#endif /* ifndef PXE_H */

@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_EFI_LIB
-#define EFI_ELF_EFI_LIB
+#ifndef LIB_H
+#define LIB_H
 
 #include "api.h"
 #include "types.h"
@@ -70,4 +70,4 @@ void init_graphics(efi_handle_t img_handle, Kernel_Boot_Video_Mode_Info *boot_in
 // Exit with all other args 0 and NULL
 extern void shutdown();
 
-#endif // !EFI_ELF_EFI_LIB
+#endif // !LIB_H

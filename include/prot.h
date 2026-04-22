@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_PROT
-#define EFI_ELF_PROT
+#ifndef PROT_H
+#define PROT_H
 
 #include "api.h"
 #include "devpath.h"
@@ -1019,4 +1019,4 @@ typedef struct efi_ebc_protocol_t {
 
 } efi_ebc_protocol_t;
 
-#endif // !EFI_ELF_PROT
+#endif // !PROT_H

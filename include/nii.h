@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_NII
-#define EFI_ELF_NII
+#ifndef NII_H
+#define NII_H
 
 #include "types.h"
 
@@ -57,4 +57,4 @@ typedef struct {
     uint8   if_num;	// interface number to be used with pxeid structure
 } efi_network_interface_identifier_protocol_t, efi_network_interface_identifier_interface_t;
 
-#endif //! EFI_ELF_NII
+#endif // !NII_H

@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_GPT
-#define EFI_ELF_GPT
+#ifndef GPT_H
+#define GPT_H
 
 #include "efi-api.h"
 #include "types.h"
@@ -51,4 +51,4 @@ typedef struct {
     { 0x024dee41, 0x33e7, 0x11d3, {0x9d, 0x69, 0x00, 0x08, 0xc7, 0x81, 0xf3, 0x9f} }
 
 
-#endif // !EFI_ELF_GPT
+#endif // !GPT_H

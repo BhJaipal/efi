@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_ERR_H
-#define EFI_ELF_ERR_H
+#ifndef ERR_H
+#define ERR_H
 
 #define EFIWARN(a)                            (a)
 #define EFI_ERROR(a)              (((int64) a) < 0)
@@ -48,4 +48,4 @@
 #define EFI_WARN_WRITE_FAILURE          EFIWARN(3)
 #define EFI_WARN_BUFFER_TOO_SMALL       EFIWARN(4)
 
-#endif // !EFI_ELF_ERR_H
+#endif // !ERR_H

@@ -1,5 +1,5 @@
-#ifndef EFI_ELF_DEVPATH
-#define EFI_ELF_DEVPATH
+#ifndef DEVPATH_H
+#define DEVPATH_H
 
 
 typedef struct _efi_device_path_protocol_t {
@@ -11,4 +11,4 @@ typedef struct _efi_device_path_protocol_t {
 typedef struct _efi_device_path_protocol_t _efi_device_path_t;
 typedef efi_device_path_protocol_t efi_device_path_t;
 
-#endif // !EFI_ELF_DEVPATH
+#endif // !DEVPATH_H

@@ -1,4 +1,5 @@
-#ifndef EFI_ELF_ELF
+#ifndef ELF_H
+#define ELF_H
 
 #define Elf_Ident_Magic (char[4]){0x7f, 'E', 'L', 'F'}
 
@@ -479,4 +480,4 @@ void load_kernel_image(
 );
 
 
-#endif /* ifndef EFI_ELF_ELF */
+#endif /* ifndef ELF_H */
