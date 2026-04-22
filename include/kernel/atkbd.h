@@ -161,4 +161,6 @@ enum EXTRA_KEYS {
 	KEY_PG_UP        = 0x7D,
 };
 
+void kbd_disable_translation();
+
 #endif /* ifndef ATKBD_H */

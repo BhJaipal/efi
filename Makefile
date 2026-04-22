@@ -58,7 +58,8 @@ build/BOOTX64.img: $(call SRC_to_OBJ,$(MAIN)) $(OBJ)
 
 build/kernel.img: $(ELF_OBJ)
 	$(call PRINT_STEP, "LD", $@)
-	@ld -T./kernel/kernel.ld -o $@ --entry kernel_entry $^
+	@ld -T./kernel/kernel.ld --build-id -o $@ --entry kernel_entry $^
+	@strip $@
 
 
 build/uefi.img: build/BOOTX64.img build/kernel.img

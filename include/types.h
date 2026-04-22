@@ -171,12 +171,12 @@ typedef enum {
 // International Language
 //
 typedef struct {
-    uint32              type;           // Field size is 32 bits followed by 32 bit pad
+    uint32              type;             // Field size is 32 bits followed by 32 bit pad
     uint32              pad;
-    efi_physical_addr_t physical_start;  // Field size is 64 bits
-    efi_virtual_addr_t  virtual_start;   // Field size is 64 bits
+    efi_physical_addr_t physical_start;   // Field size is 64 bits
+    efi_virtual_addr_t  virtual_start;    // Field size is 64 bits
     uint64              number_of_pages;  // Field size is 64 bits
-    uint64              attribute;      // Field size is 64 bits
+    uint64              attribute;        // Field size is 64 bits
 } efi_memory_descriptor_t;
 
 typedef uint8   iso_639_2_t;

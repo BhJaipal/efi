@@ -2,55 +2,54 @@
 #include <port.h>
 #include <atkbd.h>
 
-asm(
+#define _asm(x...) asm(#x)
+
+_asm(
 	/* kernel_main should never return. Halt if it does. */
-	".global kernel_entry                   \n"
-	".text                                  \n"
-	"                                       \n"
-	"kernel_entry:                          \n"
-	"   cli                                 \n"
-	"   leaq stack_top, %rax                \n"
-	"   addq $-16, %rsp                     \n"
-	"   xorq %rbp, %rbp                     \n"
-	"   call kernel_main                    \n"
-	"                                       \n"
-	".halt_loop:                            \n"
-	"   hlt                                 \n"
-	"   jmp .halt_loop                      \n"
-	"                                       \n"
-	".section .note.GNU-stack,\"\",@progbits\n"
-	"                                       \n"
-	".extern stack_top                      \n"
+	.global kernel_entry                   \n
+	.text                                  \n
+	                                       \n
+	kernel_entry:                          \n
+	   cli                                 \n
+	   leaq stack_top, %rax                \n
+	   addq $-16, %rsp                     \n
+	   xorq %rbp, %rbp                     \n
+	   call kernel_main                    \n
+	                                       \n
+	.halt_loop:                            \n
+	   hlt                                 \n
+	   jmp .halt_loop                      \n
+	                                       \n
+	.extern stack_top                      \n
 );
 
-typedef struct s_memory_region_desc {
+
+typedef struct {
 	uint32_t type;
 	uint32_t pad;
 	uint64_t *physical_start;
 	uint64_t *virtual_start;
 	uint64_t count;
 	uint64_t attributes;
-} Memory_Map_Descriptor;
+} mmap_descriptor;
 
-typedef struct s_boot_video_info {
+typedef struct {
 	uint32_t* framebuffer_pointer;
 	uint32_t horizontal_resolution;
 	uint32_t vertical_resolution;
 	uint32_t pixels_per_scanline;
-} Kernel_Boot_Video_Mode_Info;
+} video_mode_info;
 
-extern void asm_hlt_loop();
-extern void asm_halt();
 /**
  * @brief Boot info struct.
  * Contains information passed to the kernel at boot time by the bootloader.
  */
 typedef struct s_boot_info {
-	Memory_Map_Descriptor* memory_map;
-	uint64_t mmap_size;
-	uint64_t mmap_descriptor_size;
-	Kernel_Boot_Video_Mode_Info video_mode_info;
-} Boot_Info;
+	mmap_descriptor *memory_map;
+	uint64_t        mmap_size;
+	uint64_t        mmap_descriptor_size;
+	video_mode_info video_mode_info;
+} boot_Info;
 
 uint32_t *framebuffer = 0;
 uint32_t pixels_per_scanline = 0;
@@ -59,12 +58,15 @@ int cursor_x = 0;
 int cursor_y = 0;
 int new_line_pad = 0;
 
+/* 8KB memory_map */
+uint8_t bitmap[0x2000];
+
 unsigned char font8x8_basic[128][8];
 
 void clear_line(int y) {
     for (int i = 0; i < 8; i++) {
         for (int j = 0; j < pixels_per_scanline; j++) {
-            framebuffer[(y * 8 + i) * pixels_per_scanline + j] = 0;
+            framebuffer[j + ((y * 8 + i) * pixels_per_scanline)] = 0;
         }
     }
 }
@@ -105,9 +107,8 @@ void frame_puts(const char *s) {
 	}
 }
 void print_hex(unsigned long x);
-void kbd_disable_translation();
 
-void kernel_main(Boot_Info *boot) {
+void kernel_main(boot_Info *boot) {
 	char name[] = "Kernel loaded\nHello Jaipal from 64-bit\nNew line 3\n";
 
 	framebuffer = boot->video_mode_info.framebuffer_pointer;
@@ -179,38 +180,6 @@ void print_hex(unsigned long x) {
     while (i--) {
         print_char(0xffffff, buf[i]);
     }
-}
-
-void wait_kbd_write() {
-    char status;
-    do {
-        asm volatile ("inb $0x64, %0" : "=a"(status));
-    } while (status & 0x2);  // wait for input buffer empty
-}
-
-void wait_kbd_read() {
-    char status;
-    do {
-        asm volatile ("inb $0x64, %0" : "=a"(status));
-    } while (!(status & 0x1));  // wait for output buffer full
-}
-void kbd_disable_translation() {
-    // 1. send "read config byte" command
-    wait_kbd_write();
-    outb(0x64, 0x20);
-
-    // 2. read current config
-    wait_kbd_read();
-    unsigned char config = inb(0x60);
-
-    // 3. clear bit 6 (translation bit)
-    config &= ~(1 << 6);
-
-    // 4. write config back
-    wait_kbd_write();
-    outb(0x64, 0x60);
-    wait_kbd_write();
-    outb(0x60, config);
 }
 
 unsigned char font8x8_basic[128][8] = {
@@ -344,19 +313,3 @@ unsigned char font8x8_basic[128][8] = {
     { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}    // U+007F
 };
 
-#define DECL(name) \
-	"\t.globl " #name "\n\t" \
-	#name ":\n"
-
-#define RET "\tret\n"
-asm(
-	DECL(asm_hlt_loop)
-	  "\thlt\n"
-		"\tjmp asm_hlt_loop\n"
-	RET
-);
-asm(
-	DECL(asm_halt)
-	"\thlt\n"
-		RET
-);
