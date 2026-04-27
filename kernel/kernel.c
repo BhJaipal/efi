@@ -6,10 +6,10 @@
 
 _asm(
 	/* kernel_main should never return. Halt if it does. */
-	.global kernel_entry                   \n
+	.global _start                         \n
 	.text                                  \n
 	                                       \n
-	kernel_entry:                          \n
+	_start:                                \n
 	   cli                                 \n
 	   leaq stack_top, %rax                \n
 	   addq $-16, %rsp                     \n

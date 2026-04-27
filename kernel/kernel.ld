@@ -3,12 +3,12 @@ KERNEL_PHYS_START = 1M;
 /** The size of the kernel stack. */
 KERNEL_STACK_SIZE = 0x4000;
 
-ENTRY (kernel_main)
+ENTRY (_start)
 
 SECTIONS
 {
 	. = KERNEL_PHYS_START;
-	kernel_start = .;
+	_start = .;
 
 	.text : ALIGN (4K)
 	{
@@ -37,4 +37,8 @@ SECTIONS
         stack_top = .;
     }
 	kernel_end = .;
+	/DISCARD/ : {
+		*(.comment)
+		*(.eh_frame)
+	}
 }

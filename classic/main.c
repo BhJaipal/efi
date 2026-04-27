@@ -123,7 +123,7 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	uint64 boot_info_addr = (uint64)&boot_info;
 	asm volatile(
 		"cli\n\t"
-		"lgdt %0\n\t"
+		"lgdt (%[gdtr])\n\t"
 		"pushq $0x10\n\t"            // Push Data Segment selector (0x10)
 		"pushq %%rsp\n\t"            // Push current Stack Pointer
 		"pushfq\n\t"                 // Push Flags
@@ -133,7 +133,7 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 		"iretq"                      // The "Magic" jump
 		:
 		:
-			"m"(gdt_ptr),
+			[gdtr]"r"(&gdt_ptr),
 			[entry] "m"(kernel_entry),
 			[info] "m"(boot_info_addr)
 		: "memory"
@@ -141,17 +141,7 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 
 	printf("Back to bootloader\r\n");
 
-	efi_input_key_t key;
-	printf("\nPress:\r\n    [Qq]: exit\r\n    [Kk]: boot menu\r\n");
 	while (true) {
-		if (!system_table->cin->read_key_stroke(system_table->cin, &key)) {
-			printf("Current input: %c\r", key.unicode_char);
-			if (key.unicode_char == 'Q' || key.unicode_char == 'q') {
-				shutdown();
-			} else if (key.unicode_char == 'k' || key.unicode_char == 'K') {
-				break;
-			}
-		}
 		asm("hlt");
 	}
 	return EFI_SUCCESS;
