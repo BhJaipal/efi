@@ -28,7 +28,7 @@ PRINT_STEP_CC    = @printf "  $(BLUE)%-7s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
 PRINT_STEP_MSDOS = @printf "  $(CYAN)%-7s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
 
 SRC := $(wildcard src/*.c)
-ELF_OBJ = $(foreach src, $(wildcard kernel/%.c), build/$(basename $(src)).o)
+ELF_OBJ = $(foreach src, $(wildcard kernel/*.c), build/$(basename $(src)).o)
 OBJ := $(foreach src, $(SRC), $(call SRC_to_OBJ,$(src)))
 
 BIOS = -bios /usr/share/ovmf/OVMF.fd
@@ -67,16 +67,17 @@ set_config:
 	@if ((  updated_b && updated_k )); then                                         \
 		printf "BOOT=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(BOOT)\e[0m\n" $(CONF_BOOT);   \
 		printf "KERN=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(KERN)\e[0m\n" $(CONF_KERN);   \
-		touch build/config/$(subst /,:,$(BOOT));                                    \
-		touch build/config/$(subst /,:,$(KERN));                                    \
 		rm build/config/*;                                                          \
+		touch build/config/BOOT=$(subst /,:,$(BOOT));                               \
+		touch build/config/KERN=$(subst /,:,$(KERN));                               \
 	elif (( updated_k )); then                                                      \
 		printf "KERN=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(KERN)\e[0m\n" $(CONF_KERN);   \
-		touch build/config/$(subst /,:,$(KERN));                                    \
 		rm build/config/KERN*;                                                      \
+		touch build/config/KERN=$(subst /,:,$(KERN));                               \
 	elif (( updated_b )); then                                                      \
 		printf "BOOT=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(BOOT)\e[0m\n" $(CONF_BOOT);   \
-		touch build/config/$(subst /,:,$(BOOT));                                    \
+		rm build/config/BOOT*;                                                      \
+		touch build/config/BOOT=$(subst /,:,$(BOOT));                               \
 	else                                                                            \
 		echo "No update";                                                           \
 	fi
@@ -96,7 +97,7 @@ build/%.o: %.c
 
 build/kernel/%.o: kernel/%.c
 	$(call PRINT_STEP_CC, "CC", $(<:.c=.o))
-	@gcc $< -c -o $@ -ffreestanding -fno-pie -fno-stack-protector -Iinclude/kernel
+	@gcc $< -c -o $@ -ffreestanding -fno-pie -fno-stack-protector -Iinclude/kernel -mcmodel=kernel
 
 build/classic.efi: $(call SRC_to_OBJ,$(MAIN)) $(OBJ)
 	$(call PRINT_STEP_CC, "CC", $@)

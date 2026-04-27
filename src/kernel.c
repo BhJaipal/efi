@@ -7,6 +7,15 @@ void load_segment(efi_file_t *kernel_img, Elf64_phdr_t *phdr) {
 	uint64 buffer_size = 0;
 	uint64 page_segment_count = EFI_SIZE_TO_PAGES(phdr->p_memsz);
 
+	printf("  phdr->p_type    = 0x%d\r\n",  phdr->p_type);
+	printf("  phdr->p_offset  = 0x%ld\r\n", phdr->p_offset);
+	printf("  phdr->p_vaddr   = 0x%ld\r\n", phdr->p_vir_addr);
+	printf("  phdr->p_paddr   = 0x%ld\r\n", phdr->p_phy_addr);
+	printf("  phdr->p_filesz  = 0x%ld\r\n", phdr->p_filesz);
+	printf("  phdr->p_memsz   = 0x%ld\r\n", phdr->p_memsz);
+	printf("  phdr->p_align   = 0x%ld\r\n", phdr->p_align);
+	printf("  pages requested = %ld\r\n",    EFI_SIZE_TO_PAGES(phdr->p_memsz));
+
 	efi_status status;
 
 	status = kernel_img->set_position(kernel_img, phdr->p_offset);

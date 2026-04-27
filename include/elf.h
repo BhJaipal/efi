@@ -330,8 +330,8 @@ typedef struct {
 	uint32      p_flags;
 	uint64      p_offset;
 
-	uint64      p_phy_addr;
 	uint64      p_vir_addr;
+	uint64      p_phy_addr;
 
 	uint64      p_filesz;
 	uint64      p_memsz;

@@ -1,3 +1,4 @@
+#include "types.h"
 #include <err.h>
 #include <lib.h>
 #include <ser.h>
@@ -12,10 +13,70 @@ typedef struct {
 	Kernel_Boot_Video_Mode_Info    video_mode_info;
 } Kernel_Boot_Info;
 
+// Allocate 4 pages: PML4, PDPT, PD, PT
+#define PAGE_PRESENT  (1ULL << 0)
+#define PAGE_WRITE    (1ULL << 1)
+#define PAGE_SIZE_2MB (1ULL << 7)
+
+void setup_kernel_paging(void) {
+	uint64 old_cr3;
+    asm volatile("mov %%cr3, %0" : "=r"(old_cr3));
+    uint64 *old_pml4 = (uint64*)(old_cr3 & ~0xFFFULL); // mask off flags
+
+    // Allocate a new writable PML4
+    efi_physical_addr_t new_pml4_phys = 0;
+    global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &new_pml4_phys);
+    uint64 *new_pml4 = (uint64*)new_pml4_phys;
+
+    // Copy UEFI's entire PML4 into our new one
+    global.boot->copy_mem(new_pml4, old_pml4, 0x1000);
+
+    // Allocate higher-half tables
+    uint64 *pdpt, *pd;
+    efi_physical_addr_t pdpt_phys = 0, pd_phys = 0;
+    global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &pdpt_phys);
+    global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &pd_phys);
+    pdpt = (uint64*)pdpt_phys;
+    pd   = (uint64*)pd_phys;
+    global.boot->set_mem(pdpt, 0x1000, 0);
+    global.boot->set_mem(pd,   0x1000, 0);
+
+    // Graft higher-half onto new PML4
+    new_pml4[511] = pdpt_phys | PAGE_PRESENT | PAGE_WRITE;
+    pdpt[510]     = pd_phys   | PAGE_PRESENT | PAGE_WRITE;
+    pd[8] = 0x1000000ULL | PAGE_PRESENT | PAGE_WRITE | PAGE_SIZE_2MB;
+    pd[9] = 0x1200000ULL | PAGE_PRESENT | PAGE_WRITE | PAGE_SIZE_2MB;
+
+    // Switch to new PML4
+    asm volatile("mov %0, %%cr3" :: "r"(new_pml4_phys) : "memory");
+}
+
 efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	system_table->cout->set_attribute(system_table->cout, EFI_TEXT_ATTR(EFI_YELLOW, EFI_GREEN));
 	system_table->cout->clear_screen (system_table->cout);
 	initialize_lib(img_handle, system_table);
+
+
+	efi_guid_t gEfiSimpleFileSystemProtocolGuid = EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
+
+	efi_simple_file_system_protocol_t *fs_proto = NULL;
+	if (EFI_ERROR(global.boot->locate_protocol(&gEfiSimpleFileSystemProtocolGuid, NULL, (void**)&fs_proto))) {
+		printf("FS protocol error\r\n");
+	} else {
+		printf("FS protocol loaded\r\n");
+	}
+
+	efi_file_t *root_fs = NULL;
+
+	if (EFI_ERROR(fs_proto->open_volume(fs_proto, &root_fs))) {
+		printf("Can't load RootFS\r\n");
+	} else {
+		printf("RootFS loaded\r\n");
+	}
+
+	Elf64 *kernel = NULL;
+	global.boot->memory.allocate_pool(EFI_LOADER_DATA, sizeof(Elf64), (void**)&kernel);
+	load_kernel_image(root_fs, KERNEL_EXECUTABLE_PATH, kernel);
 
 	efi_handle_t *graphics_handle_buffer;
 
@@ -44,40 +105,11 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	Kernel_Boot_Info boot_info = {0};
 	init_graphics(img_handle, &boot_info.video_mode_info, &graphics_handle_buffer);
 
-	efi_guid_t gEfiSimpleFileSystemProtocolGuid = EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
-	uint64 fs_handle_sz = 0;
-	efi_handle_t *fs_handles = NULL;
-
-	if (EFI_ERROR(global.boot->locate_handle_buffer(BY_PROTOCOL, &gEfiSimpleFileSystemProtocolGuid, NULL, &fs_handle_sz, &fs_handles))) {
-		printf("Can't load FS handle\r\n");
-	} else {
-		printf("Loaded FS handle, %d handles\r\n", fs_handle_sz);
-	}
-
-	efi_simple_file_system_protocol_t *fs_proto = NULL;
-	if (EFI_ERROR(global.boot->locate_protocol(&gEfiSimpleFileSystemProtocolGuid, NULL, (void**)&fs_proto))) {
-		printf("FS protocol error\r\n");
-	} else {
-		printf("FS protocol loaded\r\n");
-	}
-
-	efi_file_t *root_fs = NULL;
-
-	if (EFI_ERROR(fs_proto->open_volume(fs_proto, &root_fs))) {
-		printf("Can't load RootFS\r\n");
-	} else {
-		printf("RootFS loaded\r\n");
-	}
-
-	Elf64 *kernel = NULL;
-	global.boot->memory.allocate_pool(EFI_LOADER_DATA, sizeof(Elf64), (void**)&kernel);
-	load_kernel_image(root_fs, KERNEL_EXECUTABLE_PATH, kernel);
-
 	global.boot->memory.free_pool(graphics_handle_buffer);
 
 	kernel_entry = (void (*)(Kernel_Boot_Info*))kernel->head.e_entry;
-	printf("Run kernel from here\r\n");
 
+	setup_kernel_paging();
 	s = global.boot->memory.get_memory_map(&memory_map_size, NULL, &memory_map_key, &descriptor_size, NULL);
 
 	if (s & EFI_BUFFER_TOO_SMALL) {
@@ -95,16 +127,29 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 
 	ON_ERR(s,, "Can't get MMap\r\n");
 
+	for (uint64 i = 0; i < memory_map_size / descriptor_size; i++) {
+        efi_memory_descriptor_t *d = (efi_memory_descriptor_t*)((uint8*)mmap + i * descriptor_size);
+        efi_physical_addr_t start = d->physical_start;
+        efi_physical_addr_t end   = start + d->number_of_pages * 0x1000;
+
+        // Only print entries overlapping our target range
+        if (start <= 0x1100000 && end >= 0x1000000) {
+            printf("  [0x%x - 0x%x] type=%u\r\n", start, end, d->type);
+            // Type 7 = EfiConventionalMemory (free)
+            // Anything else = taken
+        }
+    }
+
 	boot_info.memory_map = mmap;
 	boot_info.memory_map_size = memory_map_size;
 	boot_info.memory_map_descriptor_size = descriptor_size;
 
 	// Your GDT entries
-	__attribute__((aligned(16)))
+	static __attribute__((aligned(16)))
 	uint64 gdt64[] = {
 		0x0000000000000000, // Null
-		0x00209a0000000000, // Code (Offset 0x08)
-		0x0000920000000000  // Data (Offset 0x10)
+		0x00af9a000000ffff, // Code (Offset 0x08)
+		0x00af92000000ffff  // Data (Offset 0x10)
 	};
 
 	struct __attribute__((packed)) GDTDescriptor {
@@ -132,9 +177,9 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 		"iretq"                      // The "Magic" jump
 		:
 		:
-			[gdtr]"r"(&gdt_ptr),
-			[entry] "m"(kernel_entry),
-			[info] "m"(boot_info_addr)
+			[gdtr]  "r" (&gdt_ptr),
+			[entry] "r" (kernel_entry),
+			[info]  "r" (boot_info_addr)
 		: "memory"
 	);
 
