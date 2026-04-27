@@ -27,23 +27,11 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	/** The size of the memory map buffer. */
 	uint64 memory_map_size = 0;
 	/** The memory map descriptor size. */
-	uint64 descriptor_size;
+	uint64 descriptor_size = 0;
 	/** The memory map descriptor. */
-	uint32 descriptor_version;
+	uint32 descriptor_version = 0;
 
-	efi_status s = global.boot->memory.get_memory_map(&memory_map_size, NULL, &memory_map_key, &descriptor_size, NULL);
-
-	if (s < 0) {
-		// Add a safety margin of at least 4 descriptors. 
-		// Allocating memory can actually create new map entries!
-		memory_map_size += (descriptor_size * 4);
-		s = global.boot->memory.allocate_pool(EFI_LOADER_DATA, memory_map_size, (void**)&mmap);
-		ON_ERR(s, return s, "Failed to allocate memory map pool\r\n");
-	} else {
-		// If it didn't return 'too small', something else is wrong
-		ON_ERR(s, return s, "Unexpected MMap probe status\r\n");
-	}
-	printf("Back out\r\n");
+	efi_status s;
 
 	efi_guid_t gSerial = EFI_SERIAL_IO_PROTOCOL_GUID;
 	efi_serial_io_protocol_t *serial_proto = NULL;
@@ -90,7 +78,18 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	kernel_entry = (void (*)(Kernel_Boot_Info*))kernel->head.e_entry;
 	printf("Run kernel from here\r\n");
 
+	s = global.boot->memory.get_memory_map(&memory_map_size, NULL, &memory_map_key, &descriptor_size, NULL);
 
+	if (s & EFI_BUFFER_TOO_SMALL) {
+		// Add a safety margin of at least 4 descriptors. 
+		// Allocating memory can actually create new map entries!
+		memory_map_size += (descriptor_size * 4);
+		s = global.boot->memory.allocate_pool(EFI_LOADER_DATA, memory_map_size, (void**)&mmap);
+		ON_ERR(s, return s, "Failed to allocate memory map pool\r\n");
+	} else {
+		// If it didn't return 'too small', something else is wrong
+		ON_ERR(s, return s, "Unexpected MMap probe status\r\n");
+	}
 	s = global.boot->memory.get_memory_map(&memory_map_size, mmap, &memory_map_key,
 		&descriptor_size, &descriptor_version);
 

@@ -10,8 +10,7 @@ _asm(
 	.text                                  \n
 	                                       \n
 	_start:                                \n
-	   cli                                 \n
-	   leaq stack_top, %rax                \n
+	   leaq stack_top, %rsp                \n
 	   addq $-16, %rsp                     \n
 	   xorq %rbp, %rbp                     \n
 	   call kernel_main                    \n

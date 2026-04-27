@@ -9,7 +9,6 @@ void load_segment(efi_file_t *kernel_img, Elf64_phdr_t *phdr) {
 
 	efi_status status;
 
-
 	status = kernel_img->set_position(kernel_img, phdr->p_offset);
 	ON_ERR(status,, "  Can't set position\r\n");
 	status = global.boot->memory.allocate_pages(ALLOCATE_ADDRESS, EFI_LOADER_DATA, page_segment_count, &phdr->p_phy_addr);
@@ -65,6 +64,8 @@ void load_kernel_image(
 		return;
 	}
 
+	kernel_img->set_position(kernel_img, elf_object->head.e_phoff);
+
 	size = elf_object->head.e_phnum * elf_object->head.e_phentsize;
 	global.boot->memory.allocate_pool(EFI_LOADER_DATA, size, (void*)&elf_object->body.phdr);
 	s = kernel_img->read(kernel_img, &size, elf_object->body.phdr);
@@ -72,9 +73,9 @@ void load_kernel_image(
 	printf("sizeof phdr: %ld = %d * %d\r\n", size, elf_object->head.e_phnum, elf_object->head.e_phentsize);
 
 	for (uint16 i = 0; i < elf_object->head.e_phnum; i++) {
-		Elf64_phdr_t phdr = elf_object->body.phdr[i];
-		if (phdr.p_type == PT_LOAD) {
-			load_segment(kernel_img, &phdr);
+		Elf64_phdr_t *phdr = elf_object->body.phdr + i;
+		if (phdr->p_type == PT_LOAD) {
+			load_segment(kernel_img, phdr);
 		}
 	}
 	printf("Done all phdr\r\n");

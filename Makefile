@@ -28,31 +28,63 @@ PRINT_STEP_CC    = @printf "  $(BLUE)%-7s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
 PRINT_STEP_MSDOS = @printf "  $(CYAN)%-7s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
 
 SRC := $(wildcard src/*.c)
-ELF_OBJ = $(foreach src, $(wildcard kernel/*), build/$(basename $(src)).o)
+ELF_OBJ = $(foreach src, $(wildcard kernel/%.c), build/$(basename $(src)).o)
 OBJ := $(foreach src, $(SRC), $(call SRC_to_OBJ,$(src)))
 
 BIOS = -bios /usr/share/ovmf/OVMF.fd
-QEMU = -no-reboot -serial stdio -d int,cpu -D qemu.log
+QEMU = -no-reboot -m 256M -d int -D qemu.log
 
-MAIN = classic/main.c
-KERNEL_B  = build/kernel.elf
-BOOTX64_B = build/BOOTX64.EFI
-BOOTX64   = $(call get_file, $(BOOTX64_B))
-KERNEL    = $(call get_file, $(KERNEL_B))
+MAIN      = boot/classic.c
 
+BOOT64    = BOOTX64.EFI
+KERNEL    = kernel.elf
 
-define get_file
-$(patsubst build/%,%,$(1))
-endef
+CONF_KERN = $(subst :,/,$(patsubst build/config/KERN=%,%,$(wildcard build/config/KERN=*)))
+CONF_BOOT = $(subst :,/,$(patsubst build/config/BOOT=%,%,$(wildcard build/config/BOOT=*)))
 
-paths:
-	@echo $(KERNEL)
-	@echo $(BOOTX64)
+BOOT ?= $(CONF_BOOT)
+KERN ?= $(CONF_KERN)
 
 all: help
 
-dir:
-	mkdir -p build/src build/kernel build/classic build/iso
+get_config:
+	@echo $(subst :,/,$(patsubst build/config/%,%,$(wildcard build/config/KERN=*)))
+	@echo $(subst :,/,$(patsubst build/config/%,%,$(wildcard build/config/BOOT=*)))
+
+SHELL := /bin/bash
+.ONESHELL:
+set_config:
+	@updated_k=
+	@updated_b=
+	@if [[ "$(BOOT)" != "$(CONF_BOOT)" ]]; then \
+		updated_b=1;                            \
+	fi
+	
+	@if [[ "$(KERN)" != "$(CONF_KERN)" ]]; then \
+		updated_k=1;                            \
+	fi
+	
+	@if ((  updated_b && updated_k )); then                                         \
+		printf "BOOT=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(BOOT)\e[0m\n" $(CONF_BOOT);   \
+		printf "KERN=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(KERN)\e[0m\n" $(CONF_KERN);   \
+		touch build/config/$(subst /,:,$(BOOT));                                    \
+		touch build/config/$(subst /,:,$(KERN));                                    \
+		rm build/config/*;                                                          \
+	elif (( updated_k )); then                                                      \
+		printf "KERN=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(KERN)\e[0m\n" $(CONF_KERN);   \
+		touch build/config/$(subst /,:,$(KERN));                                    \
+		rm build/config/KERN*;                                                      \
+	elif (( updated_b )); then                                                      \
+		printf "BOOT=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(BOOT)\e[0m\n" $(CONF_BOOT);   \
+		touch build/config/$(subst /,:,$(BOOT));                                    \
+	else                                                                            \
+		echo "No update";                                                           \
+	fi
+
+init:
+	mkdir -p build/config build/src build/kernel build/boot build/iso
+	touch build/config/KERN=build:kernel.elf
+	touch build/config/BOOT=build:classic.efi
 
 build/%.o: %.S
 	$(call PRINT_STEP_CC, "CC", $(<:.S=.o))
@@ -66,18 +98,27 @@ build/kernel/%.o: kernel/%.c
 	$(call PRINT_STEP_CC, "CC", $(<:.c=.o))
 	@gcc $< -c -o $@ -ffreestanding -fno-pie -fno-stack-protector -Iinclude/kernel
 
-build/BOOTX64.EFI: $(call SRC_to_OBJ,$(MAIN)) $(OBJ)
+build/classic.efi: $(call SRC_to_OBJ,$(MAIN)) $(OBJ)
 	$(call PRINT_STEP_CC, "CC", $@)
 	@$(CC) $(LDFLAGS) -o $@ $^
 	@$(ARCH)-objcopy -R .comment -R .note -R .note.gnu.build-id $@
 
-$(KERNEL_B): $(ELF_OBJ)
+build/virt-addr.efi: $(call SRC_to_OBJ,boot/virt-addr-btldr.c) $(OBJ)
+	$(call PRINT_STEP_CC, "CC", $@)
+	@$(CC) $(LDFLAGS) -o $@ $^
+	@$(ARCH)-objcopy -R .comment -R .note -R .note.gnu.build-id $@
+
+build/kernel.elf: $(ELF_OBJ)
 	$(call PRINT_STEP, "LD", $@)
 	@ld -T./kernel/kernel.ld --build-id -o $@ $^
 	@strip $@
 
+build/vmkern.elf: $(ELF_OBJ)
+	$(call PRINT_STEP, "LD", $@)
+	@ld -T./kernel/vmkern.ld --build-id -o $@ $^
+	@strip $@
 
-build/uefi.img: $(BOOTX64_B) $(KERNEL_B)
+build/uefi.img: $(CONF_BOOT) $(CONF_KERN)
 	@printf "\e[1;32m CREATING DISK IMG\e[0m\n"
 	@# 1. Create a 64MB empty file
 	$(call PRINT_STEP_MSDOS, "DD", $@)
@@ -94,10 +135,10 @@ build/uefi.img: $(BOOTX64_B) $(KERNEL_B)
 	@mformat -i $@@@2M              -F -n "NerOS"
 	@mmd     -i $@@@2M              ::/EFI
 	@mmd     -i $@@@2M              ::/EFI/BOOT
-	@mcopy   -i $@@@2M $(BOOTX64_B) ::/EFI/BOOT/$(BOOTX64)
-	@mcopy   -i $@@@2M $(KERNEL_B)  ::/$(KERNEL)
+	@mcopy   -i $@@@2M $(CONF_BOOT) ::/EFI/BOOT/$(BOOT64)
+	@mcopy   -i $@@@2M $(CONF_KERN) ::/$(KERNEL)
 
-build/iso/efi.img: $(BOOTX64_B) $(KERNEL_B)
+build/iso/efi.img: $(CONF_BOOT)  $(CONF_KERN)
 	$(call PRINT_STEP_MSDOS, "DD", $@)
 	@echo "" > $@
 	@dd if=/dev/zero of=$@ bs=1M count=17 2> /dev/null
@@ -106,8 +147,8 @@ build/iso/efi.img: $(BOOTX64_B) $(KERNEL_B)
 	@mkfs.vfat $@              -F 16  > /dev/null
 	@mmd   -i  $@              ::/EFI
 	@mmd   -i  $@              ::/EFI/BOOT
-	@mcopy -i  $@ $(BOOTX64_B) ::/EFI/BOOT/$(BOOTX64)
-	@mcopy -i  $@ $(KERNEL_B)  ::/$(KERNEL)
+	@mcopy -i  $@ $(CONF_BOOT) ::/EFI/BOOT/$(BOOT64)
+	@mcopy -i  $@ $(CONF_KERN) ::/$(KERNEL)
 	@mkdir -p  build/iso/EFI/BOOT
 
 build/uefi.iso: build/iso/efi.img
@@ -123,12 +164,11 @@ build/uefi.iso: build/iso/efi.img
 ONESHELL:
 img: build/uefi.img
 	@printf "  $(GREEN) QEMU $(NC)  $(BOLD)  $<$(NC)\n"
-	qemu-system-x86_64 -bios /usr/share/ovmf/OVMF.fd \
+	@qemu-system-x86_64 $(BIOS) \
 		-drive file=$<,format=raw \
 		-net none \
-		-no-reboot \
-		-D qemu.log
-	#@tail -n 35 qemu.log
+		$(QEMU)
+	@tail -n 35 qemu.log
 	@printf "\n\r"
 
 iso: build/uefi.iso
@@ -146,13 +186,11 @@ clean:
 
 help:
 	@printf "$(GREEN)help                   $(YELLOW)Shows this help                        $(NC)\n"
-	@printf "$(GREEN)dir                    $(YELLOW)Creates essential dirs, Use it 1st     $(NC)\n"
+	@printf "$(GREEN)init                   $(YELLOW)Creates essential files, Run it 1st    $(NC)\n"
 	@printf "$(GREEN)clean                  $(YELLOW)Removes all build files                $(NC)\n"
 	@printf "$(GREEN)build/iso/efi.img      $(YELLOW)Creates example OS ISO image sector    $(NC)\n"
 	@printf "$(GREEN)build/uefi.img         $(YELLOW)Creates example OS image               $(NC)\n"
 	@printf "$(GREEN)build/uefi.iso         $(YELLOW)Creates example OS ISO                 $(NC)\n"
-	@printf "$(GREEN)build/kernel.elf       $(YELLOW)Compiles example kernel image          $(NC)\n"
-	@printf "$(GREEN)build/BOOTX64.EFI      $(YELLOW)Compiles example bootloader image      $(NC)\n"
 	@printf "$(GREEN)img                    $(YELLOW)Run OS image                           $(NC)\n"
 	@printf "$(GREEN)iso                    $(YELLOW)Run OS ISO                             $(NC)\n"
 
