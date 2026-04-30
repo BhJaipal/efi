@@ -185,13 +185,17 @@ clean:
 		rm $$file; \
 	done
 
+define HELP
+@printf "$(GREEN)%-20s $(YELLOW)%s$(NC)\n" $(1) $(2)
+endef
+
 help:
-	@printf "$(GREEN)help                   $(YELLOW)Shows this help                        $(NC)\n"
-	@printf "$(GREEN)init                   $(YELLOW)Creates essential files, Run it 1st    $(NC)\n"
-	@printf "$(GREEN)clean                  $(YELLOW)Removes all build files                $(NC)\n"
-	@printf "$(GREEN)build/iso/efi.img      $(YELLOW)Creates example OS ISO image sector    $(NC)\n"
-	@printf "$(GREEN)build/uefi.img         $(YELLOW)Creates example OS image               $(NC)\n"
-	@printf "$(GREEN)build/uefi.iso         $(YELLOW)Creates example OS ISO                 $(NC)\n"
-	@printf "$(GREEN)img                    $(YELLOW)Run OS image                           $(NC)\n"
-	@printf "$(GREEN)iso                    $(YELLOW)Run OS ISO                             $(NC)\n"
+	$(call HELP, "help",	"Shows this help")
+	$(call HELP, "init",	"Creates essential files and Run it 1st")
+	$(call HELP, "clean",	"Removes all build files")
+	$(call HELP, "img", 	"Run OS image")
+	$(call HELP, "iso", 	"Run OS ISO")
+	$(call HELP, "build/iso/efi.img",	"Creates example OS ISO image sector")
+	$(call HELP, "build/uefi.img",  	"Creates example OS image")
+	$(call HELP, "build/uefi.iso",  	"Creates example OS ISO")
 
