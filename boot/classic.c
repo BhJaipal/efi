@@ -10,7 +10,7 @@ typedef struct {
 	uint64                         memory_map_size;
 	uint64                         memory_map_descriptor_size;
 	Kernel_Boot_Video_Mode_Info    video_mode_info;
-} Kernel_Boot_Info;
+} boot_param_t;
 
 efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	system_table->cout->set_attribute(system_table->cout, EFI_TEXT_ATTR(EFI_YELLOW, EFI_GREEN));
@@ -41,7 +41,7 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	ON_ERR(s, , "Can't set serial attr\r\n");
 
 
-	Kernel_Boot_Info boot_info = {0};
+	boot_param_t boot_info = {0};
 	init_graphics(img_handle, &boot_info.video_mode_info, &graphics_handle_buffer);
 
 	efi_guid_t gEfiSimpleFileSystemProtocolGuid = EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
@@ -75,7 +75,7 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 
 	global.boot->memory.free_pool(graphics_handle_buffer);
 
-	kernel_entry = (void (*)(Kernel_Boot_Info*))kernel->head.e_entry;
+	kernel_entry = (void (*)(boot_param_t*))kernel->head.e_entry;
 	printf("Run kernel from here\r\n");
 
 	s = global.boot->memory.get_memory_map(&memory_map_size, NULL, &memory_map_key, &descriptor_size, NULL);

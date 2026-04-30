@@ -1,8 +1,8 @@
-#include "types.h"
 #include <err.h>
 #include <lib.h>
 #include <ser.h>
 #include <elf.h>
+#include <kernel/bootparam.h>
 
 #define KERNEL_EXECUTABLE_PATH u"\\kernel.elf"
 
@@ -11,14 +11,14 @@ typedef struct {
 	uint64                         memory_map_size;
 	uint64                         memory_map_descriptor_size;
 	Kernel_Boot_Video_Mode_Info    video_mode_info;
-} Kernel_Boot_Info;
+} boot_param_t;
 
 // Allocate 4 pages: PML4, PDPT, PD, PT
 #define PAGE_PRESENT  (1ULL << 0)
 #define PAGE_WRITE    (1ULL << 1)
 #define PAGE_SIZE_2MB (1ULL << 7)
 
-void setup_kernel_paging(void) {
+void setup_kernel_paging() {
 	uint64 old_cr3;
     asm volatile("mov %%cr3, %0" : "=r"(old_cr3));
     uint64 *old_pml4 = (uint64*)(old_cr3 & ~0xFFFULL); // mask off flags
@@ -80,9 +80,6 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 
 	efi_handle_t *graphics_handle_buffer;
 
-	/** Function pointer to the kernel entry point. */
-	void (*kernel_entry)(Kernel_Boot_Info*);
-
 	efi_memory_descriptor_t *mmap = NULL;
 	uint64 memory_map_key = 0;
 	/** The size of the memory map buffer. */
@@ -102,12 +99,13 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	ON_ERR(s, , "Can't set serial attr\r\n");
 
 
-	Kernel_Boot_Info boot_info = {0};
+	boot_param_t boot_info = {0};
 	init_graphics(img_handle, &boot_info.video_mode_info, &graphics_handle_buffer);
 
 	global.boot->memory.free_pool(graphics_handle_buffer);
 
-	kernel_entry = (void (*)(Kernel_Boot_Info*))kernel->head.e_entry;
+		/** Function pointer to the kernel entry point. */
+	void (*kernel_entry)(boot_param_t*) = (void*)kernel->head.e_entry;
 
 	setup_kernel_paging();
 	s = global.boot->memory.get_memory_map(&memory_map_size, NULL, &memory_map_key, &descriptor_size, NULL);
