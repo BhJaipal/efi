@@ -2,6 +2,7 @@
 #define LIB_H
 
 #include "api.h"
+#include "prot.h"
 #include "types.h"
 
 #ifndef va_list
@@ -69,6 +70,7 @@ int memcmp(const void *dest, const void *src, uint64 n);
 void init_graphics(efi_handle_t img_handle, void *linux_kernel_screen_info);
 
 void setup_kernel_paging();
+efi_status load_root_fs(efi_file_t **root_fs);
 efi_status init_mmap(struct boot_params *boot_params, uint64 *memory_map_key);
 extern void shutdown();
 

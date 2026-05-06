@@ -169,13 +169,17 @@ img: build/uefi.img
 		-drive file=$<,format=raw \
 		-net none \
 		$(QEMU)
-	@tail -n 35 qemu.log
+	@if [ $$? != 0 ]; then   \
+	tail -n 35 qemu.log; \
+	fi
 	@printf "\n\r"
 
 iso: build/uefi.iso
 	@printf "  $(GREEN) QEMU $(NC)  $(BOLD)  $<$(NC)\n"
-	qemu-system-x86_64 $(BIOS) -cdrom $< -m 256M $(QEMU)
-	@tail -n 35 qemu.log
+	@qemu-system-x86_64 $(BIOS) -cdrom $< -m 256M $(QEMU)
+	@if [ $$? != 0 ]; then   \
+	tail -n 35 qemu.log; \
+	fi
 	@printf "\n\r"
 
 .ONESHELL:

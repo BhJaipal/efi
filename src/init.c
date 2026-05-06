@@ -230,3 +230,23 @@ efi_status init_mmap(struct boot_params *boot_params, uint64 *memory_map_key) {
 	boot_params->efi_info.efi_memmap_hi       = ((uint64)mmap >> 32);
 	return 0;
 }
+efi_status load_root_fs(efi_file_t **root_fs) {
+	efi_guid_t gEfiSimpleFileSystemProtocolGuid = EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
+	efi_simple_file_system_protocol_t *fs_proto = NULL;
+	efi_status s = global.boot->locate_protocol(&gEfiSimpleFileSystemProtocolGuid, NULL, (void**)&fs_proto);
+
+	if (EFI_ERROR(s)) {
+		printf("FS protocol error\r\n");
+		return s;
+	} else {
+		printf("FS protocol loaded\r\n");
+	}
+
+	if (EFI_ERROR(fs_proto->open_volume(fs_proto, root_fs))) {
+		printf("Can't load RootFS\r\n");
+		return s;
+	} else {
+		printf("RootFS loaded\r\n");
+	}
+	return s;
+}
