@@ -1,5 +1,7 @@
 #include <api.h>
 #include <prot.h>
+#include <kernel/bootparam.h>
+#include "kernel/screen_info.h"
 #include "types.h"
 #include <lib.h>
 #include <err.h>
@@ -94,25 +96,137 @@ efi_status set_graphics_mode(input efi_graphics_output_protocol_t* const protoco
 	protocol->set_mode(protocol, graphics_mode_num);
 	return status;
 }
-void init_graphics(efi_handle_t img_handle, Kernel_Boot_Video_Mode_Info *boot_info, efi_handle_t **handle_buffer) {
+
+static void find_bits(uint32 mask, uint8 *pos_size) {
+	uint32 tmp;
+	uint8 lo = 0;
+	uint8 hi = 0;
+
+	if (mask == 0) {
+		pos_size[0] = 0;
+		pos_size[1] = 0;
+		return;
+	}
+
+	/* lo = index of least-significant set bit */
+	tmp = mask;
+	while ((tmp & 1u) == 0u) {
+		tmp >>= 1;
+		lo++;
+	}
+
+	/* hi = index of most-significant set bit */
+	tmp = mask;
+	while (tmp >>= 1) {
+		hi++;
+	}
+
+	pos_size[1] = lo;
+	pos_size[0] = (uint8)(hi - lo + 1);
+}
+void init_graphics(efi_handle_t img_handle, void *linux_kernel_screen_info) {
+	struct screen_info *screen_info = linux_kernel_screen_info;
+	efi_handle_t *handle_buffer;
 	efi_graphics_output_protocol_t *graphics_out_proto = NULL;
 	efi_guid_t gra_out_guid = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;
 	uint64 handle_count;
-	efi_status s = global.boot->locate_handle_buffer(BY_PROTOCOL, &gra_out_guid, NULL, &handle_count, handle_buffer);
+	efi_status s = global.boot->locate_handle_buffer(BY_PROTOCOL, &gra_out_guid, NULL, &handle_count, &handle_buffer);
 	ON_ERR(s,, "can't load GO proto\r\n");
 	s = global.boot->open_protocol(global.sys->console_out_handle, &gra_out_guid, (void**)&graphics_out_proto, img_handle, NULL, EFI_OPEN_PROTOCOL_BY_HANDLE_PROTOCOL);
 	ON_ERR(s,, "can't connect GO proto to cout handle\r\n");
 	if (graphics_out_proto) {
 		s = set_graphics_mode(graphics_out_proto, 640 * 3, 480 * 3, PIXEL_BGR_RESERVED_8BIT_PER_COLOR);
 
+		efi_graphics_output_mode_information_t *info = graphics_out_proto->mode->info;
+
 		ON_ERR(s,, "can't set graphics mode\r\n");
-		boot_info->framebuffer_pointer =
-			(void*)graphics_out_proto->mode->frame_buffer_base;
-		boot_info->horizontal_resolution =
-			graphics_out_proto->mode->info->horizontal_resolution;
-		boot_info->vertical_resolution =
-			graphics_out_proto->mode->info->vertical_resolution;
-		boot_info->pixels_per_scanline =
-			graphics_out_proto->mode->info->pixels_per_scan_line;
+
+		screen_info->lfb_height     = info->vertical_resolution;
+		screen_info->lfb_width      = info->horizontal_resolution;
+		screen_info->lfb_base       = graphics_out_proto->mode->frame_buffer_base & 0xffffffff;
+		screen_info->ext_lfb_base   = graphics_out_proto->mode->frame_buffer_base >> 32;
+		screen_info->lfb_size       = screen_info->lfb_linelength * screen_info->lfb_height;
+		screen_info->orig_video_isVGA = VIDEO_TYPE_EFI;
+
+		if (info->pixel_format == PIXEL_BIT_MASK) {
+			find_bits(info->pixel_information.red_mask,      &screen_info->red_size);
+			find_bits(info->pixel_information.blue_mask,     &screen_info->blue_size);
+			find_bits(info->pixel_information.green_mask,    &screen_info->green_size);
+			find_bits(info->pixel_information.reserved_mask, &screen_info->rsvd_size);
+			screen_info->lfb_depth  = screen_info->red_size + screen_info->green_size + screen_info->blue_size + screen_info->rsvd_size;
+			screen_info->lfb_linelength = (info->pixels_per_scan_line * screen_info->lfb_depth) / 8;
+		} else {
+			screen_info->lfb_depth = 32;
+			screen_info->lfb_linelength = info->pixels_per_scan_line * 4;
+		}
+		screen_info->lfb_size = screen_info->lfb_linelength * screen_info->lfb_height;
+		screen_info->capabilities |= VIDEO_CAPABILITY_SKIP_QUIRKS;
 	}
+	global.boot->memory.free_pool(handle_buffer);
+}
+
+
+// Allocate 4 pages: PML4, PDPT, PD, PT
+#define PAGE_PRESENT  (1ULL << 0)
+#define PAGE_WRITE    (1ULL << 1)
+#define PAGE_SIZE_2MB (1ULL << 7)
+
+void setup_kernel_paging() {
+	uint64 old_cr3;
+    asm volatile("mov %%cr3, %0" : "=r"(old_cr3));
+    uint64 *old_pml4 = (uint64*)(old_cr3 & ~0xFFFULL); // mask off flags
+
+    // Allocate a new writable PML4
+    efi_physical_addr_t new_pml4_phys = 0;
+    global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &new_pml4_phys);
+    uint64 *new_pml4 = (uint64*)new_pml4_phys;
+
+    // Copy UEFI's entire PML4 into our new one
+    global.boot->copy_mem(new_pml4, old_pml4, 0x1000);
+
+    // Allocate higher-half tables
+    uint64 *pdpt, *pd;
+    efi_physical_addr_t pdpt_phys = 0, pd_phys = 0;
+    global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &pdpt_phys);
+    global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &pd_phys);
+    pdpt = (uint64*)pdpt_phys;
+    pd   = (uint64*)pd_phys;
+    global.boot->set_mem(pdpt, 0x1000, 0);
+    global.boot->set_mem(pd,   0x1000, 0);
+
+    // Graft higher-half onto new PML4
+    new_pml4[511] = pdpt_phys | PAGE_PRESENT | PAGE_WRITE;
+    pdpt[510]     = pd_phys   | PAGE_PRESENT | PAGE_WRITE;
+    pd[8] = 0x1000000ULL | PAGE_PRESENT | PAGE_WRITE | PAGE_SIZE_2MB;
+    pd[9] = 0x1200000ULL | PAGE_PRESENT | PAGE_WRITE | PAGE_SIZE_2MB;
+
+    // Switch to new PML4
+    asm volatile("mov %0, %%cr3" :: "r"(new_pml4_phys) : "memory");
+}
+
+efi_status init_mmap(struct boot_params *boot_params, uint64 *memory_map_key) {
+	efi_memory_descriptor_t *mmap = NULL;
+	uint64 memory_map_size = 0;
+	uint64 descriptor_size = 0;
+	uint32 descriptor_version = 0;
+	efi_status s = global.boot->memory.get_memory_map(&memory_map_size, NULL, memory_map_key, &descriptor_size, NULL);
+
+	if (s & EFI_BUFFER_TOO_SMALL) {
+		memory_map_size += (descriptor_size * 4);
+		s = global.boot->memory.allocate_pool(EFI_LOADER_DATA, memory_map_size, (void**)&mmap);
+		ON_ERR(s, return s, "Failed to allocate memory map pool\r\n");
+	} else {
+		ON_ERR(s, return s, "Unexpected MMap probe status\r\n");
+	}
+	s = global.boot->memory.get_memory_map(&memory_map_size, mmap, memory_map_key,
+		&descriptor_size, &descriptor_version);
+
+	ON_ERR(s,, "Can't get MMap\r\n");
+
+	boot_params->efi_info.efi_memdesc_size    = descriptor_size;
+	boot_params->efi_info.efi_memdesc_version = descriptor_version;
+	boot_params->efi_info.efi_memmap_size     = memory_map_size;
+	boot_params->efi_info.efi_memmap          = (uint32)(uint64)mmap;
+	boot_params->efi_info.efi_memmap_hi       = ((uint64)mmap >> 32);
+	return 0;
 }

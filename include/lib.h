@@ -66,8 +66,10 @@ int memcmp(const void *dest, const void *src, uint64 n);
 	}
 
 
-void init_graphics(efi_handle_t img_handle, Kernel_Boot_Video_Mode_Info *boot_info, efi_handle_t **handle_buffer);
-// Exit with all other args 0 and NULL
+void init_graphics(efi_handle_t img_handle, void *linux_kernel_screen_info);
+
+void setup_kernel_paging();
+efi_status init_mmap(struct boot_params *boot_params, uint64 *memory_map_key);
 extern void shutdown();
 
 #endif // !LIB_H

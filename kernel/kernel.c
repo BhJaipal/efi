@@ -1,6 +1,8 @@
+#include "bootparam.h"
 #include <stdint.h>
 #include <port.h>
 #include <atkbd.h>
+#pragma description Nigga
 
 #define _asm(x...) asm(#x)
 
@@ -23,7 +25,7 @@ _asm(
 );
 
 
-typedef struct {
+typedef struct mmap_descriptor {
 	uint32_t type;
 	uint32_t pad;
 	uint64_t *physical_start;
@@ -88,8 +90,8 @@ void print_char(int color, char ch) {
 	for (char i = 0; i < 8; i++) {
 		for (int j = 0; j < 8; j++) {
 			uint32_t *at = 0;
-			at = framebuffer + (cursor_x * 8) + (j) + 1 + ((cursor_y * 8 + i) * pixels_per_scanline);
-			if ((font8x8_basic[ch][i] >> j) & 3) {
+			at = framebuffer + (cursor_x * 8) + (j) +  ((cursor_y * 8 + i) * pixels_per_scanline);
+			if ((font8x8_basic[ch][i] >> j) & 1) {
 				*at = color;
 			} else *at = 0;
 		}
@@ -100,25 +102,31 @@ void print_char(int color, char ch) {
 void frame_puts(const char *s) {
 	long n = 0;
 	while (s[n]) {
-		// cursor_x++;
 		print_char(0xffffff, s[n]);
 		n++;
 	}
 }
 void print_hex(unsigned long x);
 
-void kernel_main(boot_Info *boot) {
+void kernel_main(void *sys_table, struct boot_params *boot_params) {
 	char name[] = "Kernel loaded\nHello Jaipal from 64-bit\nNew line 3\n";
 
-	framebuffer = boot->video_mode_info.framebuffer_pointer;
-	pixels_per_scanline = boot->video_mode_info.pixels_per_scanline;
+	pixels_per_scanline = (boot_params->screen_info.lfb_linelength * 8) / boot_params->screen_info.lfb_depth;
+
+	uint64_t efi_fb = 0;
+
+	efi_fb += boot_params->screen_info.ext_lfb_base;
+	efi_fb <<= 32;
+	efi_fb += boot_params->screen_info.lfb_base;
+
+	framebuffer = (void*)efi_fb;
 
 	uint32_t color = 0;
 	for (int i = 0;  i < 640 * 2; i++) {
 		for (int j = 0; j < 480 * 2; j++) {
 			char c = j / 10;
 			color = (c << 16) | (c << 8) | c;
-			uint32_t* at = boot->video_mode_info.framebuffer_pointer + i + (j * boot->video_mode_info.pixels_per_scanline);
+			uint32_t* at = framebuffer + i + (j * pixels_per_scanline);
 			*at = color;
 		}
 	};
@@ -129,16 +137,18 @@ void kernel_main(boot_Info *boot) {
 	while (1) {
 		char status = 0;
 		do {
+			status = inb(0x64);
 			asm volatile ("inb $0x64, %0" : "=a"(status));
 		} while (!(status & 0x1));
 
 		char x = 0;
-		asm volatile ("inb $0x60, %0" : "=a"(x));
+		x = inb(0x60);
 
 		if (x & 0x80) continue;  // ignore key release scancodes
 
 		print_char(0xffffff, '\r');  // clear line first
 		print_hex((unsigned char)x); // then print on the clean line
+		asm("hlt\n");
 	}
 }
 

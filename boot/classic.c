@@ -1,3 +1,4 @@
+#include <kernel/bootparam.h>
 #include <err.h>
 #include <lib.h>
 #include <ser.h>
@@ -5,44 +6,10 @@
 
 #define KERNEL_EXECUTABLE_PATH u"\\kernel.elf"
 
-typedef struct {
-	efi_memory_descriptor_t        *memory_map;
-	uint64                         memory_map_size;
-	uint64                         memory_map_descriptor_size;
-	Kernel_Boot_Video_Mode_Info    video_mode_info;
-} boot_param_t;
-
 efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	system_table->cout->set_attribute(system_table->cout, EFI_TEXT_ATTR(EFI_YELLOW, EFI_GREEN));
 	system_table->cout->clear_screen (system_table->cout);
 	initialize_lib(img_handle, system_table);
-
-	efi_handle_t *graphics_handle_buffer;
-
-	/** Function pointer to the kernel entry point. */
-	void (*kernel_entry)(Kernel_Boot_Info*);
-
-	efi_memory_descriptor_t *mmap = NULL;
-	uint64 memory_map_key = 0;
-	/** The size of the memory map buffer. */
-	uint64 memory_map_size = 0;
-	/** The memory map descriptor size. */
-	uint64 descriptor_size = 0;
-	/** The memory map descriptor. */
-	uint32 descriptor_version = 0;
-
-	efi_status s;
-
-	efi_guid_t gSerial = EFI_SERIAL_IO_PROTOCOL_GUID;
-	efi_serial_io_protocol_t *serial_proto = NULL;
-	s = global.boot->locate_protocol(&gSerial, NULL, (void**)&serial_proto);
-	ON_ERR(s, , "Can't get serial protocol\r\n");
-	s = serial_proto->set_attributes(serial_proto, 0, 0, 0, 0, 0, DEFAULT_STOP_BITS);
-	ON_ERR(s, , "Can't set serial attr\r\n");
-
-
-	boot_param_t boot_info = {0};
-	init_graphics(img_handle, &boot_info.video_mode_info, &graphics_handle_buffer);
 
 	efi_guid_t gEfiSimpleFileSystemProtocolGuid = EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
 	uint64 fs_handle_sz = 0;
@@ -73,31 +40,25 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	global.boot->memory.allocate_pool(EFI_LOADER_DATA, sizeof(Elf64), (void**)&kernel);
 	load_kernel_image(root_fs, KERNEL_EXECUTABLE_PATH, kernel);
 
-	global.boot->memory.free_pool(graphics_handle_buffer);
+	efi_status s;
 
-	kernel_entry = (void (*)(boot_param_t*))kernel->head.e_entry;
-	printf("Run kernel from here\r\n");
-
-	s = global.boot->memory.get_memory_map(&memory_map_size, NULL, &memory_map_key, &descriptor_size, NULL);
-
-	if (s & EFI_BUFFER_TOO_SMALL) {
-		// Add a safety margin of at least 4 descriptors. 
-		// Allocating memory can actually create new map entries!
-		memory_map_size += (descriptor_size * 4);
-		s = global.boot->memory.allocate_pool(EFI_LOADER_DATA, memory_map_size, (void**)&mmap);
-		ON_ERR(s, return s, "Failed to allocate memory map pool\r\n");
-	} else {
-		// If it didn't return 'too small', something else is wrong
-		ON_ERR(s, return s, "Unexpected MMap probe status\r\n");
+	{
+		efi_guid_t gSerial = EFI_SERIAL_IO_PROTOCOL_GUID;
+		efi_serial_io_protocol_t *serial_proto = NULL;
+		s = global.boot->locate_protocol(&gSerial, NULL, (void**)&serial_proto);
+		ON_ERR(s, , "Can't get serial protocol\r\n");
+		s = serial_proto->set_attributes(serial_proto, 0, 0, 0, 0, 0, DEFAULT_STOP_BITS);
+		ON_ERR(s, , "Can't set serial attr\r\n");
 	}
-	s = global.boot->memory.get_memory_map(&memory_map_size, mmap, &memory_map_key,
-		&descriptor_size, &descriptor_version);
 
-	ON_ERR(s,, "Can't get MMap\r\n");
+	struct boot_params *boot_params = NULL;
+	global.boot->memory.allocate_pool(EFI_LOADER_DATA, sizeof(struct boot_params), (void**)&boot_params);
+	global.boot->set_mem(boot_params, sizeof(struct boot_params), 0);
 
-	boot_info.memory_map = mmap;
-	boot_info.memory_map_size = memory_map_size;
-	boot_info.memory_map_descriptor_size = descriptor_size;
+	init_graphics(img_handle, &boot_params);
+
+	uint64 memory_map_key = 0;
+	init_mmap(boot_params, &memory_map_key);
 
 	// Your GDT entries
 	__attribute__((aligned(16)))
@@ -119,7 +80,6 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	s = global.boot->image.exit_boot_services(img_handle, memory_map_key);
 	ON_ERR(s,, "Can't exit boot service %p %d\r\n", img_handle, memory_map_key);
 
-	uint64 boot_info_addr = (uint64)&boot_info;
 	asm volatile(
 		"cli\n\t"
 		"lgdt (%[gdtr])\n\t"
@@ -129,12 +89,14 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 		"pushq $0x08\n\t"            // Push Code Segment selector (0x08)
 		"pushq %[entry]\n\t"         // Push the address to jump to
 		"movq %[info], %%rdi\n\t"    // Pass boot info pointer to kernel (System V ABI)
+		"movq %[boot], %%rsi\n\t"    // Pass boot info pointer to kernel (System V ABI)
 		"iretq"                      // The "Magic" jump
 		:
 		:
-			[gdtr]"r"(&gdt_ptr),
-			[entry] "m"(kernel_entry),
-			[info] "m"(boot_info_addr)
+			[gdtr]  "r" (&gdt_ptr),
+			[entry] "m" (kernel->head.e_entry),
+			[info]  "m" (system_table),
+			[boot]  "r" (boot_params)
 		: "memory"
 	);
 
