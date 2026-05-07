@@ -186,6 +186,9 @@ clean:
 		rm $$file; \
 	done
 
+docs:
+	doxygen
+
 define HELP
 @printf "$(GREEN)%-20s $(YELLOW)%s$(NC)\n" $(1) $(2)
 endef
@@ -196,6 +199,7 @@ help:
 	$(call HELP, "clean",	"Removes all build files")
 	$(call HELP, "img", 	"Run OS image")
 	$(call HELP, "iso", 	"Run OS ISO")
+	$(call HELP, "docs",	"Generate doxygen docs")
 	$(call HELP, "build/iso/efi.img",	"Creates example OS ISO image sector")
 	$(call HELP, "build/uefi.img",  	"Creates example OS image")
 	$(call HELP, "build/uefi.iso",  	"Creates example OS ISO")

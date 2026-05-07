@@ -1,7 +1,5 @@
 /**
- * efi
- *
- * Copyright (C) 2024 BhJaipal <jaipalbhanwariya001@gmail.com>
+ * Copyright (C) 2026 BhJaipal <jaipalbhanwariya001@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -16,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  *
- * \author BhJaipal
+ * @author BhJaipal
  */
 #ifndef ELF_H
 #define ELF_H
@@ -488,7 +486,17 @@ typedef struct {
 
 #include "prot.h"
 
+/*!
+ * @brief loads program header into memory
+ * @kernel_img kernel file
+ * @phdr program header pointer
+ */
 void load_segment(efi_file_t *kernel_img, Elf64_phdr_t *phdr);
+/*!
+ * @root_file_system root FS
+ * @kernel_image_filename kernel file name (ELF)
+ * @elf_object elf parsed kernel header
+ */
 void load_kernel_image(
 	input efi_file_t* root_file_system,
 	input wuchar* kernel_image_filename,

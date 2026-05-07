@@ -1,3 +1,23 @@
+/**
+ * efi
+ *
+ * Copyright (C) 2024 BhJaipal <jaipalbhanwariya001@gmail.com>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * @author BhJaipal
+ */
 #include <kernel/bootparam.h>
 #include <err.h>
 #include <lib.h>
@@ -6,6 +26,9 @@
 
 #define KERNEL_EXECUTABLE_PATH u"\\kernel.elf"
 
+/*!
+ * Entry point if bootloader
+ */
 efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	system_table->cout->set_attribute(system_table->cout, EFI_TEXT_ATTR(EFI_YELLOW, EFI_GREEN));
 	system_table->cout->clear_screen (system_table->cout);

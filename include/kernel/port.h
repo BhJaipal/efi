@@ -1,7 +1,5 @@
 /**
- * efi
- *
- * Copyright (C) 2024 BhJaipal <jaipalbhanwariya001@gmail.com>
+ * Copyright (C) 2026 BhJaipal <jaipalbhanwariya001@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -16,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  *
- * \author BhJaipal
+ * @author BhJaipal
  */
 #ifndef PORT_H
 #define PORT_H

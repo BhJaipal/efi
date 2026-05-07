@@ -1,7 +1,5 @@
 /**
- * efi
- *
- * Copyright (C) 2024 BhJaipal <jaipalbhanwariya001@gmail.com>
+ * Copyright (C) 2026 BhJaipal <jaipalbhanwariya001@gmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -16,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  *
- * \author BhJaipal
+ * @author BhJaipal
  */
 #ifndef PROT_H
 #define PROT_H
@@ -617,6 +615,7 @@ typedef struct {
   uint32            reserved_mask;
 } efi_pixel_bitmask_t;
 
+///
 typedef enum {
   PIXEL_RGB_RESERVED_8BIT_PER_COLOR,
   PIXEL_BGR_RESERVED_8BIT_PER_COLOR,
@@ -625,6 +624,7 @@ typedef enum {
   PIXEL_FORMAT_MAX
 } efi_graphics_pixel_format_t;
 
+///
 typedef struct {
   uint32                        version;
   uint32                        horizontal_resolution;
@@ -634,7 +634,7 @@ typedef struct {
   uint32                        pixels_per_scan_line;
 } efi_graphics_output_mode_information_t;
 
-
+///
 typedef struct {
   uint8 blue;
   uint8 green;
@@ -642,6 +642,7 @@ typedef struct {
   uint8 reserved;
 } efi_graphics_output_blt_pixel_t;
 
+///
 typedef union {
 	efi_graphics_output_blt_pixel_t pixel;
 	uint32                          raw;

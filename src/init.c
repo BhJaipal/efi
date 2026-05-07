@@ -8,31 +8,28 @@
 
 global_t global = {0};
 
-void initialize_lib(efi_handle_t ImageHandle, efi_system_table_t *SystemTable) {
-    global.sys = SystemTable;
-    global.boot = SystemTable->boot_services;
-    global.runtime = SystemTable->runtime_services;
-
-	if (ImageHandle) {
-		efi_debug_variable();
-	}
-}
-uint64     efi_debug = 0;
-
-efi_guid_t efi_global_variable;
 void efi_debug_variable() {
 	efi_status status;
 	uint32 attributes;
 	uint64 data_size;
 	uint64 new_efi_debug;
 
-	data_size = sizeof(efi_debug);
-	status = global.runtime->variable.get_variable((short*)u"EFIDebug", &efi_global_variable, &attributes, &data_size, &new_efi_debug);
+	data_size = sizeof(global.efi_debug);
+	status = global.runtime->variable.get_variable((short*)u"EFIDebug", &global.efi_global_variable, &attributes, &data_size, &new_efi_debug);
 	if (EFI_ERROR(status)) {
-		efi_debug = new_efi_debug;
+		global.efi_debug = new_efi_debug;
 	}
 }
+void initialize_lib(efi_handle_t ImageHandle, efi_system_table_t *SystemTable) {
+    global.sys = SystemTable;
+    global.boot = SystemTable->boot_services;
+    global.runtime = SystemTable->runtime_services;
+	global.efi_debug = 0;
 
+	if (ImageHandle) {
+		efi_debug_variable();
+	}
+}
 
 void shutdown() {
 	global.runtime->reset_system(EFI_RESET_SHUTDOWN, 0, 0, NULL);
