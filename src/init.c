@@ -6,12 +6,9 @@
 #include <lib.h>
 #include <err.h>
 
-Efi_lib_flags_t efi_flags = {0};
 global_t global = {0};
 
 void initialize_lib(efi_handle_t ImageHandle, efi_system_table_t *SystemTable) {
-	if (efi_flags.lib_initialized) return;
-
     global.sys = SystemTable;
     global.boot = SystemTable->boot_services;
     global.runtime = SystemTable->runtime_services;
@@ -20,8 +17,7 @@ void initialize_lib(efi_handle_t ImageHandle, efi_system_table_t *SystemTable) {
 		efi_debug_variable();
 	}
 }
-// NOTE: put it in efi-debug.h
-uint64     efi_debug;
+uint64     efi_debug = 0;
 
 efi_guid_t efi_global_variable;
 void efi_debug_variable() {

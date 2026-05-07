@@ -1,3 +1,23 @@
+/**
+ * efi
+ *
+ * Copyright (C) 2024 BhJaipal <jaipalbhanwariya001@gmail.com>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * \author BhJaipal
+ */
 #ifndef LIB_H
 #define LIB_H
 
@@ -14,17 +34,70 @@ typedef __builtin_va_list va_list;
 typedef struct __va_list_tag __va_list_tag;
 #endif // !va_list
 
-typedef struct Efi_lib_flags_t {
-	char lib_initialized: 1;
-} Efi_lib_flags_t;
+typedef struct gdt_entry_t gdt_entry_t;
+/// GDT Entries struct
+struct __attribute__((packed)) gdt_entry_t {
+	/// must be ffff if its not null entry
+	uint16 limit_low;
+	/// must be 0
+	uint16 base_low;
+	/// must be 0
+	uint8 base_middle;
 
-typedef struct {
-	void    *framebuffer_pointer;
-	uint32  horizontal_resolution;
-	uint32  vertical_resolution;
-	uint32  pixels_per_scanline;
-} Kernel_Boot_Video_Mode_Info;
+	struct {
+		/// must be 0, cpu set it to 1
+		uint8 cpu_set       : 1;
+		uint8 read_write    : 1;
+		/// conforming code and direction data (1 means data adds to lower like stack, 0 normal)
+		uint8 conform_direct: 1;
+		uint8 executable    : 1;
+		/// 1 for code and data
+		uint8 descriptor    : 1;
+		/// kernel 0, userland 3
+		uint8 priviledge    : 2;
+		/// 1 always
+		uint8 present       : 1;
+	} access;
 
+	struct {
+		/// must be ffff if its not null entry
+		uint8 limit_high    : 4;
+		/// 0 as its ignored for segments
+		uint8 __pad_avl     : 1;
+		/// 64-bit long mode, set protected_mode 0
+		uint8 long_mode     : 1;
+		/// 0 16-bit real mode, 1 32-bit protected mode
+		uint8 protected_mode: 1;
+		/// paging size, 1= 4KB, 0 = 1KB
+		uint8 page_size     : 1;
+	} granuality;
+	/// must be 0
+	uint8  base_high;
+};
+
+#define GDT_NULL (gdt_entry_t){0x0000000000000000}
+#define GDT_PARSE(uint64_hex_value) {                         \
+		.limit_low  = (uint64_hex_value)          & (0xffff), \
+		.base_low   = (uint64_hex_value >> (2*8)) & (0xffff), \
+		.base_middle= (uint64_hex_value >> (4*8)) & (0xff),   \
+		.access     = {                                       \
+		              (uint64_hex_value >> (5*8)) & (0x01),   \
+		              (uint64_hex_value >> (5*8 + 1)) & (0b1),   \
+		              (uint64_hex_value >> (5*8 + 2)) & (0b1),   \
+		              (uint64_hex_value >> (5*8 + 3)) & (0b1),   \
+		              (uint64_hex_value >> (5*8 + 4)) & (0b1),   \
+		              (uint64_hex_value >> (5*8 + 5)) & (0b11),   \
+		              (uint64_hex_value >> (5*8 + 7)) & (0b1),   \
+		},                                                    \
+		.granuality = {                                       \
+		              (uint64_hex_value >> (6*8)) & (0xf),   \
+		              (uint64_hex_value >> (6*8 + 4)) & (0b1),   \
+		              (uint64_hex_value >> (6*8 + 5)) & (0b1),   \
+		              (uint64_hex_value >> (6*8 + 6)) & (0b1),   \
+		              (uint64_hex_value >> (6*8 + 7)) & (0b1),   \
+		},                                                    \
+		.base_high  = (uint64_hex_value >> (7*8)) & (0xff)    \
+	}
 
 typedef struct {
 	efi_system_table_t      *sys;
@@ -32,14 +105,10 @@ typedef struct {
 	efi_runtime_services_t  *runtime;
 } global_t;
 
-
-extern Efi_lib_flags_t efi_flags;
 extern global_t global;
 
 extern efi_guid_t efi_global_variable;
 
-
-// NOTE: put it in efi-debug.h
 extern uint64     efi_debug;
 extern void initialize_lib(efi_handle_t ImageHandle, efi_system_table_t *SystemTable);
 extern void efi_debug_variable();
@@ -71,6 +140,7 @@ void init_graphics(efi_handle_t img_handle, void *linux_kernel_screen_info);
 
 void setup_kernel_paging();
 efi_status load_root_fs(efi_file_t **root_fs);
+struct boot_params;
 efi_status init_mmap(struct boot_params *boot_params, uint64 *memory_map_key);
 extern void shutdown();
 

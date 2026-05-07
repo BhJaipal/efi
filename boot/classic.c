@@ -43,12 +43,11 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	uint64 memory_map_key = 0;
 	init_mmap(boot_params, &memory_map_key);
 
-	// Your GDT entries
 	static __attribute__((aligned(16)))
-	uint64 gdt64[] = {
-		0x0000000000000000, // Null
-		0x00af9a000000ffff, // Code (Offset 0x08)
-		0x00af92000000ffff  // Data (Offset 0x10)
+	gdt_entry_t gdt64[] = {
+		GDT_NULL,                      // Null
+		GDT_PARSE(0x00af9a000000ffff), // Code
+		GDT_PARSE(0x00af92000000ffff)  // Data
 	};
 
 	struct __attribute__((packed)) GDTDescriptor {

@@ -1,7 +1,7 @@
 #ifndef GPT_H
 #define GPT_H
 
-#include "efi-api.h"
+#include "api.h"
 #include "types.h"
 #define PRIMARY_PART_HEADER_LBA         1
 

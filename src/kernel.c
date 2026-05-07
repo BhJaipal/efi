@@ -76,13 +76,13 @@ void load_kernel_image(
 	kernel_img->set_position(kernel_img, elf_object->head.e_phoff);
 
 	size = elf_object->head.e_phnum * elf_object->head.e_phentsize;
-	global.boot->memory.allocate_pool(EFI_LOADER_DATA, size, (void*)&elf_object->body.phdr);
-	s = kernel_img->read(kernel_img, &size, elf_object->body.phdr);
+	global.boot->memory.allocate_pool(EFI_LOADER_DATA, size, (void*)&elf_object->phdr);
+	s = kernel_img->read(kernel_img, &size, elf_object->phdr);
 	ON_ERR(s,return, "Can't load program header\r\n");
 	printf("sizeof phdr: %ld = %d * %d\r\n", size, elf_object->head.e_phnum, elf_object->head.e_phentsize);
 
 	for (uint16 i = 0; i < elf_object->head.e_phnum; i++) {
-		Elf64_phdr_t *phdr = elf_object->body.phdr + i;
+		Elf64_phdr_t *phdr = elf_object->phdr + i;
 		if (phdr->p_type == PT_LOAD) {
 			load_segment(kernel_img, phdr);
 		}

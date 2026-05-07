@@ -1,3 +1,23 @@
+/**
+ * efi
+ *
+ * Copyright (C) 2024 BhJaipal <jaipalbhanwariya001@gmail.com>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * \author BhJaipal
+ */
 #ifndef PROT_H
 #define PROT_H
 
@@ -187,28 +207,6 @@ typedef struct efi_disk_io2_protocol_t {
 
 } efi_disk_io2_protocol_t;
 
-// Simple file system protocol
-
-
-#define EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID \
-    { 0x964e5b22, 0x6459, 0x11d2, {0x8e, 0x39, 0x0, 0xa0, 0xc9, 0x69, 0x72, 0x3b} }
-#define SIMPLE_FILE_SYSTEM_PROTOCOL EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID
-
-#define EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_REVISION  0x00010000
-#define EFI_FILE_IO_INTERFACE_REVISION EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_REVISION
-
-typedef struct _efi_file_handle_t efi_file_t;
-typedef struct efi_simple_file_system_protocol_t {
-	uint64                  revision;
-
-	efi_status              (*open_volume) (
-		input struct efi_simple_file_system_protocol_t  *This,
-		output struct _efi_file_handle_t                **root);
-
-} efi_simple_file_system_protocol_t;
-
-typedef efi_simple_file_system_protocol_t efi_file_io_interface_t;
-
 // Open modes
 #define EFI_FILE_MODE_READ      0x0000000000000001
 #define EFI_FILE_MODE_WRITE     0x0000000000000002
@@ -236,79 +234,98 @@ typedef struct {
 #define EFI_FILE_PROTOCOL_LATEST_REVISION  EFI_FILE_PROTOCOL_REVISION2
 #define EFI_FILE_HANDLE_REVISION           EFI_FILE_PROTOCOL_REVISION
 
-typedef struct _efi_file_handle_t {
+typedef struct efi_file_t {
 	uint64                  revision;
 
 	efi_status              (*open) (
-		input  struct _efi_file_handle_t    *file,
-		output struct _efi_file_handle_t    **new_handle,
+		input  struct efi_file_t            *file,
+		output struct efi_file_t            **new_handle,
 		input wchar                         *file_name,
 		input uint64                        open_mode,
 		input uint64                        attributes);
 
 	efi_status              (*close) (
-		input struct _efi_file_handle_t     *file);
+		input struct efi_file_t             *file);
 
 	efi_status              (*delete_file) (
-		input struct _efi_file_handle_t     *file);
+		input struct efi_file_t             *file);
 
 	efi_status              (*read) (
-		input struct _efi_file_handle_t     *file,
+		input struct efi_file_t             *file,
 		input output uint64                 *buffer_size,
 		output void                         *buffer);
 
 	efi_status              (*write) (
-		input struct _efi_file_handle_t     *file,
+		input struct efi_file_t             *file,
 		input output uint64                 *buffer_size,
 		input void                          *buffer);
 
 	efi_status              (*get_position) (
-		input struct _efi_file_handle_t     *file,
+		input struct efi_file_t             *file,
 		output uint64                       *position);
 
 	efi_status              (*set_position) (
-		input struct _efi_file_handle_t     *file,
+		input struct efi_file_t             *file,
 		input uint64                        position);
 
 	efi_status              (*get_info) (
-		input struct _efi_file_handle_t     *File,
-		input efi_guid_t                    *InformationType,
+		input struct efi_file_t             *file,
+		input efi_guid_t                    *information_type,
 		input output uint64                 *buffer_size,
 		output void                         *Buffer);
 
 	efi_status              (*set_info) (
-		input struct _efi_file_handle_t     *File,
+		input struct efi_file_t             *File,
 		input efi_guid_t                    *information_type,
 		input uint64                        buffer_size,
 		input void                          *buffer);
 
 	efi_status              (*flush) (
-		input struct _efi_file_handle_t     *file);
+		input struct efi_file_t     *file);
 
 	efi_status              (*open_ex) (
-		input  struct _efi_file_handle_t    *file,
-		output struct _efi_file_handle_t    **new_handle,
+		input  struct efi_file_t            *file,
+		output struct efi_file_t            **new_handle,
 		input wchar                         *file_name,
 		input uint64                        open_mode,
 		input uint64                        attributes,
 		input output efi_file_io_token_t    *token);
 
 	efi_status              (*read_ex) (
-		input struct _efi_file_handle_t     *file,
+		input struct efi_file_t     *file,
 		input output efi_file_io_token_t    *token);
 
 	efi_status              (*write_ex) (
-		input struct _efi_file_handle_t     *file,
+		input struct efi_file_t             *file,
 		input output efi_file_io_token_t    *token);
 
 	efi_status              (*flush_ex) (
-		input struct _efi_file_handle_t     *file,
+		input struct efi_file_t             *file,
 		input output efi_file_io_token_t    *token);
 
 } efi_file_protocol_t, *efi_file_handle_t, efi_file_t;
 
-// File information types
+// Simple file system protocol
 
+#define EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID \
+    { 0x964e5b22, 0x6459, 0x11d2, {0x8e, 0x39, 0x0, 0xa0, 0xc9, 0x69, 0x72, 0x3b} }
+#define SIMPLE_FILE_SYSTEM_PROTOCOL EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID
+
+#define EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_REVISION  0x00010000
+#define EFI_FILE_IO_INTERFACE_REVISION EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_REVISION
+
+typedef struct efi_simple_file_system_protocol_t {
+	uint64                  revision;
+
+	efi_status              (*open_volume) (
+		input struct efi_simple_file_system_protocol_t  *This,
+		output struct efi_file_t                        **root);
+
+} efi_simple_file_system_protocol_t;
+
+typedef efi_simple_file_system_protocol_t efi_file_io_interface_t;
+
+// File information types
 
 #define EFI_FILE_INFO_ID   \
     { 0x9576e92, 0x6d3f, 0x11d2, {0x8e, 0x39, 0x0, 0xa0, 0xc9, 0x69, 0x72, 0x3b} }
@@ -361,9 +378,9 @@ typedef struct {
 #define LOAD_FILE_PROTOCOL EFI_LOAD_FILE_PROTOCOL_GUID
 
 
-typedef struct _efi_load_file_protocol_t {
+typedef struct efi_load_file_protocol_t {
     efi_status                      (*LoadFile) (
-		input struct _efi_load_file_protocol_t  *This,
+		input struct efi_load_file_protocol_t   *This,
 		input efi_device_path_t                 *file_path,
 		input bool                              boot_policy,
 		input output uint64                     *buffer_size,

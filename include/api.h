@@ -1,8 +1,41 @@
+/**
+ * efi
+ *
+ * Copyright (C) 2024 BhJaipal <jaipalbhanwariya001@gmail.com>
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * \author BhJaipal
+ */
+
 #ifndef API_H
 #define API_H
 #include "devpath.h"
 #include "types.h"
 #include "con.h"
+
+#define BAD_POINTER         0xFBFBFBFBFBFBFBFB
+#define MAX_ADDRESS         0xFFFFFFFFFFFFFFFF
+#define BREAKPOINT()        while (true);    // Make it hang on Bios[Dbg]32
+
+#define MIN_ALIGNMENT_SIZE  4
+
+#define ALIGN_VARIABLE(value, adjustment) \
+            (uint64)adjustment = 0; \
+            if((uint64)value % MIN_ALIGNMENT_SIZE) \
+                (uint64)adjustment = MIN_ALIGNMENT_SIZE - ((uint64)value % MIN_ALIGNMENT_SIZE); \
+            value = (uint64)value + (uint64)adjustment
 
 struct efi_system_table_t;
 

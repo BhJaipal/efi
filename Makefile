@@ -84,8 +84,9 @@ set_config:
 
 init:
 	mkdir -p build/config build/src build/kernel build/boot build/iso
-	touch build/config/KERN=build:kernel.elf
-	touch build/config/BOOT=build:classic.efi
+	rm    build/config/*
+	touch build/config/KERN=build:vmkern.elf
+	touch build/config/BOOT=build:virt-addr.efi
 
 build/%.o: %.S
 	$(call PRINT_STEP_CC, "CC", $(<:.S=.o))
@@ -169,17 +170,13 @@ img: build/uefi.img
 		-drive file=$<,format=raw \
 		-net none \
 		$(QEMU)
-	@if [ $$? != 0 ]; then   \
-	tail -n 35 qemu.log; \
-	fi
+	@tail -n 35 qemu.log
 	@printf "\n\r"
 
 iso: build/uefi.iso
 	@printf "  $(GREEN) QEMU $(NC)  $(BOLD)  $<$(NC)\n"
 	@qemu-system-x86_64 $(BIOS) -cdrom $< -m 256M $(QEMU)
-	@if [ $$? != 0 ]; then   \
-	tail -n 35 qemu.log; \
-	fi
+	@tail -n 35 qemu.log
 	@printf "\n\r"
 
 .ONESHELL:
@@ -202,4 +199,6 @@ help:
 	$(call HELP, "build/iso/efi.img",	"Creates example OS ISO image sector")
 	$(call HELP, "build/uefi.img",  	"Creates example OS image")
 	$(call HELP, "build/uefi.iso",  	"Creates example OS ISO")
+	$(call HELP, "get_config",			"Gets Current config")
+	$(call HELP, "set_config",			"Change config with KERN=elf-kernel or BOOT=efi-bootloader or with at same time too")
 
