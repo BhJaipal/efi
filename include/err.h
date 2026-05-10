@@ -16,11 +16,15 @@
  *
  * @author BhJaipal
  */
+
 #ifndef ERR_H
 #define ERR_H
 
+#define hide_copyright
+#undef hide_copyright
+
 #define EFIWARN(a)                            (a)
-#define EFI_ERROR(a)              (((int64) a) < 0)
+#define EFI_ERROR(a)              (((sint64_t) a) < 0)
 
 
 #define EFIERR(a)           (0x8000000000000000 | a)

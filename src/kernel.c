@@ -1,11 +1,11 @@
-#include <elf.h>
+#include "types.h"
 #include <err.h>
 #include <lib.h>
 
 void load_segment(efi_file_t *kernel_img, Elf64_phdr_t *phdr) {
 	void *program_data = NULL;
-	uint64 buffer_size = 0;
-	uint64 page_segment_count = EFI_SIZE_TO_PAGES(phdr->p_memsz);
+	uint64_t buffer_size = 0;
+	uint64_t page_segment_count = EFI_SIZE_TO_PAGES(phdr->p_memsz);
 
 	printf("  phdr->p_type    = 0x%d\r\n",  phdr->p_type);
 	printf("  phdr->p_offset  = 0x%ld\r\n", phdr->p_offset);
@@ -37,7 +37,7 @@ void load_segment(efi_file_t *kernel_img, Elf64_phdr_t *phdr) {
 		ON_ERR(status,, "  Can't free memory\r\n");
 	}
 
-	uint64 zero_fill_count = phdr->p_memsz - phdr->p_filesz;
+	uint64_t zero_fill_count = phdr->p_memsz - phdr->p_filesz;
 	efi_physical_addr_t zero_fill_start = phdr->p_phy_addr + phdr->p_filesz;
 
 	if (zero_fill_count) {
@@ -46,18 +46,18 @@ void load_segment(efi_file_t *kernel_img, Elf64_phdr_t *phdr) {
 }
 void load_kernel_image(
 	input efi_file_t* root_file_system,
-	input wuchar* kernel_image_filename,
+	input wustr_t kernel_image_filename,
 	Elf64 *elf_object
 ) {
 	efi_file_t *kernel_img = NULL;
-	if (EFI_ERROR(root_file_system->open(root_file_system, &kernel_img, (wchar*)kernel_image_filename, EFI_FILE_MODE_READ, EFI_FILE_READ_ONLY))) {
+	if (EFI_ERROR(root_file_system->open(root_file_system, &kernel_img, (wsstr_t)kernel_image_filename, EFI_FILE_MODE_READ, EFI_FILE_READ_ONLY))) {
 		printf("Can't find kernel\r\n");
 		return;
 	} else {
 		printf("Found kernel\r\n");
 	}
 
-	uint64 size = 64;
+	uint64_t size = 64;
 	kernel_img->read(kernel_img, &size, &elf_object->head);
 
 	efi_status s = 0;
@@ -81,7 +81,7 @@ void load_kernel_image(
 	ON_ERR(s,return, "Can't load program header\r\n");
 	printf("sizeof phdr: %ld = %d * %d\r\n", size, elf_object->head.e_phnum, elf_object->head.e_phentsize);
 
-	for (uint16 i = 0; i < elf_object->head.e_phnum; i++) {
+	for (uint16_t i = 0; i < elf_object->head.e_phnum; i++) {
 		Elf64_phdr_t *phdr = elf_object->phdr + i;
 		if (phdr->p_type == PT_LOAD) {
 			load_segment(kernel_img, phdr);

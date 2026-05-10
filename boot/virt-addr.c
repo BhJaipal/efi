@@ -18,6 +18,7 @@
  *
  * @author BhJaipal
  */
+#include "types.h"
 #include <kernel/bootparam.h>
 #include <err.h>
 #include <lib.h>
@@ -60,10 +61,18 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	global.boot->memory.allocate_pool(EFI_LOADER_DATA, sizeof(struct boot_params), (void**)&boot_params);
 	global.boot->set_mem(boot_params, sizeof(struct boot_params), 0);
 
+	efi_guid_t var_guid = EFI_GLOBAL_VARIABLE;
+	void *data = NULL;
+	uint64_t data_len = 0;
+	global.runtime->variable.get_variable((wsstr_t)u"SecureBoot", &var_guid, NULL, &data_len, data);
+	boot_params->secure_boot = ((sint8_t*)data)[0];
+
+	global.runtime->variable.get_variable((wsstr_t)u"SetupMode", &var_guid, NULL, &data_len, data);
+
 	setup_kernel_paging();
 	init_graphics(img_handle, &boot_params->screen_info);
 
-	uint64 memory_map_key = 0;
+	uint64_t memory_map_key = 0;
 	init_mmap(boot_params, &memory_map_key);
 
 	static __attribute__((aligned(16)))
@@ -77,9 +86,10 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 		unsigned short      size;
 		unsigned long long  offset;
 	};
+
 	struct GDTDescriptor gdt_ptr = {
 		.size = sizeof(gdt64) - 1,
-		.offset = (uint64)gdt64
+		.offset = (uint64_t)gdt64
 	};
 
 	s = global.boot->image.exit_boot_services(img_handle, memory_map_key);

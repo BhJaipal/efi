@@ -18,6 +18,10 @@
  */
 #ifndef PORT_H
 #define PORT_H
+
+#define hide_copyright
+#undef hide_copyright
+
 #include "stdint.h"
 uint8_t inb(uint16_t port);
 void outb(uint16_t port, uint8_t val);

@@ -16,11 +16,14 @@
  *
  * @author BhJaipal
  */
+
 #ifndef CON_H
 #define CON_H
 
-#include "types.h"
+#define hide_copyright
+#undef hide_copyright
 
+#include "types.h"
 
 #define EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID \
     { 0x387477c2, 0x69c7, 0x11d2, {0x8e, 0x39, 0x0, 0xa0, 0xc9, 0x69, 0x72, 0x3b} }
@@ -56,61 +59,105 @@
 #define EFI_BACKGROUND_LIGHTGRAY    (EFI_BACKGROUND_BLUE | EFI_BACKGROUND_GREEN | EFI_BACKGROUND_RED)
 
 
-typedef struct {
-    int32   max_mode;
+STRUCT(simple_text_output_mode_t, simple_text_output_mode_t);
+
+struct simple_text_output_mode_t {
+    sint32_t  max_mode;
     // current settings
-    int32   mode;
-    int32   attribute;
-    int32   cursor_column;
-    int32   cursor_row;
+    sint32_t  mode;
+    sint32_t  attribute;
+    sint32_t  cursor_column;
+    sint32_t  cursor_row;
     bool    cursor_visible;
-} simple_text_output_mode_t;
+};
 
+STRUCT(simple_text_output_interface_t, simple_text_output_interface_t, efi_simple_text_out_protocol_t);
 
-typedef struct simple_text_output_interface_t {
+/** UEFI console error and output */
+struct simple_text_output_interface_t {
+	/**
+	 * @brief reset stdout/err
+	 * @param This
+	 * @param extended_verification should do extended verification or not
+	 */
 	efi_status (*reset) (
 		input struct simple_text_output_interface_t *This,
 		input bool                                  extended_verification);
 
+	/**
+	 * Prints string
+	 * @param This
+	 * @param string
+	 */
 	efi_status (*output_string) (
 		input struct simple_text_output_interface_t *This,
-		input int16                                 *string);
+		input sint16_t                                *string);
 
+	/**
+	 * Check if console supports this string
+	 * @param This
+	 * @param string
+	 */
 	efi_status (*test_string) (
 		input struct simple_text_output_interface_t *This,
-		input int16                                 *string);
+		input sint16_t                                *string);
 
+	/**
+	 * Gets console information for a specific mode
+	 * @param This
+	 * @param[in]  mode_number
+	 * @param[out] columns
+	 * @param[out] rows
+	 */
 	efi_status (*query_mode) (
 		input struct simple_text_output_interface_t *This,
-		input uint64                                mode_number,
-		output uint64                               *columns,
-		output uint64                               *rows);
+		input uint64_t                                mode_number,
+		output uint64_t                               *columns,
+		output uint64_t                               *rows);
 
+	/**
+	 * @param This
+	 * @param mode_number
+	 */
 	efi_status (*set_mode) (
 		input struct simple_text_output_interface_t *This,
-		input uint64                                mode_number);
+		input uint64_t                                mode_number);
 
+	/**
+	 * @param This
+	 * @param attribute attributes like foreground and background color
+	 */
 	efi_status (*set_attribute) (
 		input struct simple_text_output_interface_t *This,
-		input uint64                                attribute);
+		input uint64_t                                attribute);
 
+	/*
+	 * @param This
+	 */
     efi_status (*clear_screen) (
 		input struct simple_text_output_interface_t     *This);
 
+	/**
+	 * @param This
+	 * @param column
+	 * @param row
+	 */
 	efi_status (*set_cursor_position) (
 		input struct simple_text_output_interface_t     *This,
-		input uint64                                    column,
-		input uint64                                    row);
+		input uint64_t                                    column,
+		input uint64_t                                    row);
 
+	/**
+	 * @param This
+	 * @param enable
+	 */
 	efi_status (*enable_cursor) (
 		input struct simple_text_output_interface_t     *This,
 		input bool                                      enable);
 
-    // Current mode
+    /** Current console output mode info */
     simple_text_output_mode_t         *mode;
-} simple_text_output_interface_t;
-
-typedef simple_text_output_interface_t efi_simple_text_out_protocol_t;
+};
 
 // Define's for required EFI Unicode Box Draw character
 
@@ -185,10 +232,12 @@ typedef simple_text_output_interface_t efi_simple_text_out_protocol_t;
     { 0x387477c1, 0x69c7, 0x11d2, {0x8e, 0x39, 0x0, 0xa0, 0xc9, 0x69, 0x72, 0x3b} }
 #define SIMPLE_TEXT_INPUT_PROTOCOL EFI_SIMPLE_TEXT_INPUT_PROTOCOL_GUID
 
-typedef struct {
-    uint16                          scan_code;
-    int16                           unicode_char;
-} efi_input_key_t;
+STRUCT(efi_input_key_t, efi_input_key_t);
+
+struct efi_input_key_t {
+    uint16_t                          scan_code;
+    sint16_t                          unicode_char;
+};
 
 // Baseline unicode control chars
 
@@ -225,15 +274,27 @@ typedef struct {
 #define SCAN_F12                        0x0016
 #define SCAN_ESC                        0x0017
 
+/** UEFI console input */
 typedef struct simple_input_interface_t {
+	/**
+	 *  @brief Resets keyboard
+	 *  @param This self pointer
+	 *  @param extended_verification should do extended verification or not
+	*/
 	efi_status (*reset) (
 		input struct simple_input_interface_t   *This,
 		input bool                              extended_verification);
 
+	/**
+	 *  @brief reads keyboard input
+	 *  @param This self pointer
+	 *  @param[out] key read key
+	*/
 	efi_status (*read_key_stroke) (
 		input struct simple_input_interface_t   *This,
 		output efi_input_key_t                  *key);
 
+	/** @brief Wait for key press or input */
     efi_event_t             wait_for_key;
 } simple_input_interface_t;
 

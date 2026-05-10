@@ -1,50 +1,51 @@
+#include "types.h"
 #include <err.h>
 #include <lib.h>
 
 #define VA __va_list_tag*
 
-uint64 print_str(char* str, simple_text_output_interface_t *out);
-uint64 print_wstr(short* str, simple_text_output_interface_t *out);
-uint64 print_long(int64 val, simple_text_output_interface_t *out);
-uint64 print_ptr(void *val, simple_text_output_interface_t *out);
+uint64_t print_str(ustr_t str, simple_text_output_interface_t *out);
+uint64_t print_wstr(wustr_t str, simple_text_output_interface_t *out);
+uint64_t print_long(sint64_t val, simple_text_output_interface_t *out);
+uint64_t print_ptr(void *val, simple_text_output_interface_t *out);
 /*
  * @precision: float 7 and double 15 precision
  */
-uint64 print_double(double val, char precision, simple_text_output_interface_t *out);
+uint64_t print_double(double val, char precision, simple_text_output_interface_t *out);
 
-uint64 printf(const char *fmt, ...) {
+uint64_t printf(const ustr_t fmt, ...) {
 	va_list args;
 	va_start(args, fmt);
-	uint64 out = vprint((unsigned char*)fmt, args, global.sys->cout);
+	uint64_t out = vprintf(fmt, args, global.sys->cout);
 	va_end(args);
 	return out;
 }
-uint64 wprintf(unsigned short *fmt, ...) {
+uint64_t wprintf(wustr_t fmt, ...) {
 	va_list args;
 	va_start(args, fmt);
-	uint64 out = vwprint(fmt, args, global.sys->cout);
-	va_end(args);
-	return out;
-}
-
-uint64 errorf(const char *fmt, ...) {
-	va_list args;
-	va_start(args, fmt);
-	uint64 out = vprint((unsigned char*)fmt, args, global.sys->stderr);
-	va_end(args);
-	return out;
-}
-uint64 werrorf(unsigned short *fmt, ...) {
-	va_list args;
-	va_start(args, fmt);
-	uint64 out = vwprint(fmt, args, global.sys->stderr);
+	uint64_t out = vwprintf(fmt, args, global.sys->cout);
 	va_end(args);
 	return out;
 }
 
-uint64 vprint(unsigned char* str, va_list args, simple_text_output_interface_t *out) {
+uint64_t errorf(ustr_t fmt, ...) {
+	va_list args;
+	va_start(args, fmt);
+	uint64_t out = vprintf(fmt, args, global.sys->stderr);
+	va_end(args);
+	return out;
+}
+uint64_t werrorf(wustr_t fmt, ...) {
+	va_list args;
+	va_start(args, fmt);
+	uint64_t out = vwprintf(fmt, args, global.sys->stderr);
+	va_end(args);
+	return out;
+}
+
+uint64_t vprintf(ustr_t str, va_list args, simple_text_output_interface_t *out) {
 	short buff[256] = {0};
-	uint64 res_len = 0;
+	uint64_t res_len = 0;
 	unsigned char n = 0;
 
 	char c = *str;
@@ -68,16 +69,16 @@ uint64 vprint(unsigned char* str, va_list args, simple_text_output_interface_t *
 		switch (str[1]) {
 			case 'l':
 				if (str[2] == 's') {
-					res_len += print_wstr(va_arg(args, short*), out);
+					res_len += print_wstr(va_arg(args, wustr_t), out);
 				} else if (str[2] == 'd') {
-					res_len += print_long(va_arg(args, uint64), out);
+					res_len += print_long(va_arg(args, uint64_t), out);
 				} else if (str[2] == 'f') {
 					res_len += print_double(va_arg(args, double), 15, out);
 				}
 				str += 1;
 				break;
 			case 's':
-				res_len += print_str(va_arg(args, char*), out);
+				res_len += print_str(va_arg(args, ustr_t), out);
 				break;
 			case 'f':
 				res_len += print_double(va_arg(args, double), 7, out);
@@ -88,23 +89,23 @@ uint64 vprint(unsigned char* str, va_list args, simple_text_output_interface_t *
 				out->output_string(out, str__c);
 				break;
 			case 'd':
-				res_len += print_long(va_arg(args, uint32), out);
+				res_len += print_long(va_arg(args, uint32_t), out);
 				break;
 			case 'p':
 				res_len += print_ptr(va_arg(args, void*), out);
 				break;
 			case '%':
-				out->output_string(out, (short*)u"%");
+				out->output_string(out, (wsstr_t)u"%");
 				n++;
 				res_len++;
 				break;
 			default:
-				out->output_string(out, (short*)u"%");
+				out->output_string(out, (wsstr_t)u"%");
 				res_len++;
 				if (str[1]) {
 					int s = str[1];
 					s &= 0x0000ffff;
-					out->output_string(out, (short*)&s);
+					out->output_string(out, (wsstr_t)&s);
 					str--;
 					res_len++;
 				}
@@ -118,9 +119,9 @@ uint64 vprint(unsigned char* str, va_list args, simple_text_output_interface_t *
 	}
 	return res_len;
 }
-uint64 vwprint(unsigned short* str, va_list args, simple_text_output_interface_t *out) {
+uint64_t vwprintf(wustr_t str, va_list args, simple_text_output_interface_t *out) {
 	short buff[256] = {0};
-	uint64 res_len = 0;
+	uint64_t res_len = 0;
 	unsigned char n = 0;
 
 	short c = *str;
@@ -144,19 +145,19 @@ uint64 vwprint(unsigned short* str, va_list args, simple_text_output_interface_t
 		switch (str[1]) {
 			case 'l':
 				if (str[2] == 's') {
-					res_len += print_wstr(va_arg(args, short*), out);
+					res_len += print_wstr(va_arg(args, wustr_t), out);
 				} else if (str[2] == 'd') {
-					res_len += print_long(va_arg(args, uint64), out);
+					res_len += print_long(va_arg(args, uint64_t), out);
 				} else if (str[2] == 'f') {
 					res_len += print_double(va_arg(args, double), 15, out);
 				}
 				str += 1;
 				break;
 			case 's':
-				res_len += print_str(va_arg(args, char*), out);
+				res_len += print_str(va_arg(args, ustr_t), out);
 				break;
 			case 'd':
-				res_len += print_long(va_arg(args, uint32), out);
+				res_len += print_long(va_arg(args, uint32_t), out);
 				break;
 			case 'p':
 				res_len += print_ptr(va_arg(args, void*), out);
@@ -195,14 +196,14 @@ uint64 vwprint(unsigned short* str, va_list args, simple_text_output_interface_t
 	return res_len;
 }
 
-uint64 print_str(char* str, simple_text_output_interface_t *out) {
-	uint64 res_len = 0;
+uint64_t print_str(ustr_t str, simple_text_output_interface_t *out) {
+	uint64_t res_len = 0;
 
 	char c = *str;
 	while (c) {
 		int s = c;
 		s &= 0x0000ffff;
-		out->output_string(out, (short*)&s);
+		out->output_string(out, (wsstr_t)&s);
 		res_len++;
 		c = *(++str);
 	}
@@ -210,34 +211,34 @@ uint64 print_str(char* str, simple_text_output_interface_t *out) {
 }
 
 
-uint64 print_wstr(short* str, simple_text_output_interface_t *out) {
-	uint64 res_len = 0;
+uint64_t print_wstr(wustr_t str, simple_text_output_interface_t *out) {
+	uint64_t res_len = 0;
 
 	int c = *str;
 	while (c) {
 		c &= 0x0000ffff;
-		out->output_string(out, (short*)&c);
+		out->output_string(out, (wsstr_t)&c);
 		res_len++;
 		c = *(++str);
 	}
 	return res_len;
 }
 
-uint64 print_long(int64 val, simple_text_output_interface_t *out) {
+uint64_t print_long(sint64_t val, simple_text_output_interface_t *out) {
 	if (!val) {
-		out->output_string(out, (short*)u"0");
+		out->output_string(out, (wsstr_t)u"0");
 		return 1;
 	}
-	uint64 len = 0;
+	uint64_t len = 0;
 	if (val < 0) {
 		val = -val;
-		out->output_string(out, (short*)u"-");
+		out->output_string(out, (wsstr_t)u"-");
 		len++;
 	}
 
 	char zeros = 0;
-	uint64 rev = 0;
-	uint64 x = val;
+	uint64_t rev = 0;
+	uint64_t x = val;
 	while (!(x % 10)) {
 		x /= 10;
 		zeros++;
@@ -254,10 +255,10 @@ uint64 print_long(int64 val, simple_text_output_interface_t *out) {
 		s = (rev % 10) + 0x30;
 		s &= 0x000000ff;
 		rev /= 10;
-		out->output_string(out, (short*)&s);
+		out->output_string(out, (wsstr_t)&s);
 	}
 	for (char i = 0; i < zeros; i++) {
-		out->output_string(out, (short*)u"0");
+		out->output_string(out, (wsstr_t)u"0");
 	}
 	return len;
 }
@@ -265,13 +266,13 @@ uint64 print_long(int64 val, simple_text_output_interface_t *out) {
 /*
  * @precision: float 7 and double 15 precision
  */
-uint64 print_double(double val, char precision, simple_text_output_interface_t *out) {
+uint64_t print_double(double val, char precision, simple_text_output_interface_t *out) {
 	if (!val) {
-		out->output_string(out, (short*)u"0");
+		out->output_string(out, (wsstr_t)u"0");
 		return 1;
 	}
-	uint64 floor_val = (int)val;
-	uint64 res_len = print_long(floor_val, out);
+	uint64_t floor_val = (int)val;
+	uint64_t res_len = print_long(floor_val, out);
 	if (val < 0) {
 		val = -val;
 		floor_val = (int)val;
@@ -284,7 +285,7 @@ uint64 print_double(double val, char precision, simple_text_output_interface_t *
 	}
 	// Decimal
 	res_len++;
-	out->output_string(out, (short*)u".");
+	out->output_string(out, (wsstr_t)u".");
 
 	while (precision--) {
 		diff *= 10;
@@ -292,22 +293,22 @@ uint64 print_double(double val, char precision, simple_text_output_interface_t *
 		diff -= digit;
 		int s = digit + 0x30;
 		s &= 0x0000ffff;
-		out->output_string(out, (short*)&s);
+		out->output_string(out, (wsstr_t)&s);
 		res_len++;
 	}
 
 	return res_len;
 }
-uint64 print_ptr(void *val_, simple_text_output_interface_t *out) {
+uint64_t print_ptr(void *val_, simple_text_output_interface_t *out) {
 	out->output_string(out, (short*)u"0x");
 	if (val_ == NULL) {
-		out->output_string(out, (wchar*)u"0");
+		out->output_string(out, (wsstr_t)u"0");
 		return 3;
 	}
 
-	uint64 len = 2;
-	uint64 val = (uint64)val_;
-	uint64 ptr = 0;
+	uint64_t len = 2;
+	uint64_t val = (uint64_t)val_;
+	uint64_t ptr = 0;
 	char zeros = 0;
 	
 	while (!(val & 0xf)) {
@@ -320,7 +321,7 @@ uint64 print_ptr(void *val_, simple_text_output_interface_t *out) {
 		val >>= 4;
 	}
 
-	wchar buff[2] = {0};
+	wschar_t buff[2] = {0};
 	while (ptr) {
 		char chr = ptr & 0xf;
 		if (chr < 10) {
@@ -335,13 +336,13 @@ uint64 print_ptr(void *val_, simple_text_output_interface_t *out) {
 	}
 
 	for (char i = 0; i < zeros; i++) {
-		out->output_string(out, (wchar*)u"0");
+		out->output_string(out, (wsstr_t)u"0");
 	}
 	len += zeros;
 	return len;
 }
 
-void efi_error(efi_status status, char *fmt, ...) {
+void efi_error(efi_status status, ustr_t fmt, ...) {
 	switch (status) {
 		case EFI_SUCCESS:
 			printf("[EFI_SUCCESS: ");
@@ -454,10 +455,10 @@ void efi_error(efi_status status, char *fmt, ...) {
 	}
 	va_list args;
 	va_start(args, fmt);
-	vprint((unsigned char*)fmt, args, global.sys->cout);
+	vprintf(fmt, args, global.sys->cout);
 	va_end(args);
 }
-void wefi_error(efi_status status, wuchar *fmt, ...) {
+void wefi_errorf(efi_status status, wustr_t fmt, ...) {
 	switch (status) {
 		case EFI_SUCCESS:
 			printf("[EFI_SUCCESS: ");
@@ -570,6 +571,6 @@ void wefi_error(efi_status status, wuchar *fmt, ...) {
 	}
 	va_list args;
 	va_start(args, fmt);
-	vwprint(fmt, args, global.sys->cout);
+	vwprintf(fmt, args, global.sys->cout);
 	va_end(args);
 }

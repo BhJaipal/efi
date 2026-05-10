@@ -19,8 +19,12 @@
 
 #ifndef API_H
 #define API_H
-#include "devpath.h"
+
+#define hide_copyright
+#undef hide_copyright
+
 #include "types.h"
+#include "devpath.h"
 #include "con.h"
 
 #define BAD_POINTER         0xFBFBFBFBFBFBFBFB
@@ -30,16 +34,16 @@
 #define MIN_ALIGNMENT_SIZE  4
 
 #define ALIGN_VARIABLE(value, adjustment) \
-            (uint64)adjustment = 0; \
-            if((uint64)value % MIN_ALIGNMENT_SIZE) \
-                (uint64)adjustment = MIN_ALIGNMENT_SIZE - ((uint64)value % MIN_ALIGNMENT_SIZE); \
-            value = (uint64)value + (uint64)adjustment
+            (uint64_t)adjustment = 0; \
+            if((uint64_t)value % MIN_ALIGNMENT_SIZE) \
+                (uint64_t)adjustment = MIN_ALIGNMENT_SIZE - ((uint64)value % MIN_ALIGNMENT_SIZE); \
+            value = (uint64_t)value + (uint64)adjustment
 
 struct efi_system_table_t;
 
 // EFI Memory
 #undef NextMemoryDescriptor
-#define NextMemoryDescriptor(Ptr,Size)  ((efi_memory_descriptor_t *) (((uint8 *) Ptr) + Size))
+#define NextMemoryDescriptor(Ptr,Size)  ((efi_memory_descriptor_t *) (((uint8_t *) Ptr) + Size))
 
 
 #define EFI_OPTIONAL_PTR            0x00000001
@@ -202,7 +206,7 @@ typedef enum {
 } efi_interface_type_t;
 
 typedef struct {
-    uint64                     length;
+    uint64_t                     length;
     union {
         efi_physical_addr_t    data_block;
 		efi_physical_addr_t    continuation_pointer;
@@ -211,33 +215,33 @@ typedef struct {
 
 typedef struct {
     efi_guid_t          capsule_guid;
-    uint32              header_size;
-    uint32              flags;
-    uint32              capsule_image_size;
+    uint32_t              header_size;
+    uint32_t              flags;
+    uint32_t              capsule_image_size;
 } efi_capsule_header_t;
 
 typedef struct {
     efi_handle_t    agent_handle;
     efi_handle_t    controller_handle;
-    uint32          attributes;
-    uint32          open_count;
+    uint32_t          attributes;
+    uint32_t          open_count;
 } efi_open_protocol_information_entry_t;
 
 // EFI Time
 typedef struct {
-        uint32  resolution;     // 1e-6 parts per million
-        uint32  accuracy;       // hertz
+        uint32_t  resolution;     // 1e-6 parts per million
+        uint32_t  accuracy;       // hertz
         bool    sets_to_zero;     // Set clears sub-second time
 } efi_time_capabilities_t;
 
 // Standard EFI table header
 
 typedef struct {
-    uint64  signature;
-    uint32  revision;
-    uint32  header_size;
-    uint32  CRC32;
-    uint32  reserved;
+    uint64_t  signature;
+    uint32_t  revision;
+    uint32_t  header_size;
+    uint32_t  CRC32;
+    uint32_t  reserved;
 } efi_table_header_t;
 
 // EFI Runtime Serivces Table
@@ -245,7 +249,8 @@ typedef struct {
 #define EFI_RUNTIME_SERVICES_SIGNATURE  0x56524553544e5552
 #define EFI_RUNTIME_SERVICES_REVISION   (EFI_SPECIFICATION_MAJOR_REVISION<<16) | (EFI_SPECIFICATION_MINOR_REVISION)
 
-typedef struct efi_runtime_services_t {
+STRUCT(efi_runtime_services_t, efi_runtime_services_t);
+struct efi_runtime_services_t {
 	efi_table_header_t                header;
 
 	// Time services
@@ -273,79 +278,80 @@ typedef struct efi_runtime_services_t {
 
 	// Virtual memory services
 	efi_status (*set_virtual_address_map) (
-		input uint64                    memory_map_size,
-		input uint64                    descriptor_size,
-		input uint32                    descriptor_version,
+		input uint64_t                    memory_map_size,
+		input uint64_t                    descriptor_size,
+		input uint32_t                    descriptor_version,
 		input efi_memory_descriptor_t   *virtual_map
 		);
 
 	efi_status (*convert_pointer) (
-		input uint64        debug_disposition,
+		input uint64_t        debug_disposition,
 		input output void   **address
 		);
 
 	// Variable serviers
 	struct {
 		efi_status (*get_variable) (
-			input int16         *variable_name,
+			input sint16_t        *variable_name,
 			input efi_guid_t    *vendor_guid,
-			output uint32       *attributes optional,
-			input output uint64 *data_size,
+			output uint32_t       *attributes optional,
+			input output uint64_t *data_size,
 			output void         *data
 			);
 
 		efi_status (*get_next_variable_name) (
-			input output uint64       *variable_name_size,
-			input output int16        *variable_name,
+			input output uint64_t       *variable_name_size,
+			input output sint16_t       *variable_name,
 			input output efi_guid_t   *vendor_guid
 			);
 
 		efi_status (*set_variable) (
-			input int16         *variable_name,
+			input sint16_t        *variable_name,
 			input efi_guid_t    *vendor_guid,
-			input uint32        attributes,
-			input uint64        data_size,
+			input uint32_t        attributes,
+			input uint64_t        data_size,
 			input void          *data
 			);
 	} variable;
 
     // Misc
-    efi_status (*get_next_high_monotonic_count) (output uint32 *high_count);
+    efi_status (*get_next_high_monotonic_count) (output uint32_t *high_count);
 
     efi_status (*reset_system) (
 		input efi_reset_type_t  reset_type,
 		input efi_status        reset_status,
-		input uint64            data_size,
-		input int16             *reset_data optional
+		input uint64_t            data_size,
+		input sint16_t            *reset_data optional
 		);
 
     efi_status (*update_capsule) (
 		input efi_capsule_header_t  **capsule_header_array,
-		input uint64                capsule_count,
+		input uint64_t                capsule_count,
 		input efi_physical_addr_t   scatter_gather_list optional
 		);
 
     efi_status (*query_capsule_capabilities) (
 		input  efi_capsule_header_t     **capsule_header_array,
-		input  uint64                   capsule_count,
-		output uint64                   *maximum_capsule_size,
+		input  uint64_t                   capsule_count,
+		output uint64_t                   *maximum_capsule_size,
 		output efi_reset_type_t         *reset_type
 		);
 
     efi_status (*query_variable_info) (
-		input  uint32       mttributes,
-		output uint64       *maximum_variable_storage_size,
-		output uint64       *remaining_variable_storage_size,
-		output uint64       *maximum_variable_size
+		input  uint32_t       mttributes,
+		output uint64_t       *maximum_variable_storage_size,
+		output uint64_t       *remaining_variable_storage_size,
+		output uint64_t       *maximum_variable_size
 		);
-} efi_runtime_services_t;
+};
 
 // EFI Boot Services Table
 
 #define EFI_BOOT_SERVICES_SIGNATURE     0x56524553544f4f42
 #define EFI_BOOT_SERVICES_REVISION      (EFI_SPECIFICATION_MAJOR_REVISION<<16) | (EFI_SPECIFICATION_MINOR_REVISION)
 
-typedef struct efi_boot_services_t {
+STRUCT(efi_boot_services_t, efi_boot_services_t);
+struct efi_boot_services_t {
     efi_table_header_t              header;
 
 	// Task priority functions
@@ -357,26 +363,26 @@ typedef struct efi_boot_services_t {
 		efi_status (*allocate_pages) (
 			input efi_allocate_type_t   type,
 			input efi_memory_type_t     memory_type,
-			input uint64                no_pages,
+			input uint64_t                no_pages,
 			output efi_physical_addr_t  *memory
 			);
 
 		efi_status (*free_pages) (
 			input efi_physical_addr_t  memory,
-			input uint64               no_pages
+			input uint64_t               no_pages
 			);
 
 		efi_status (*get_memory_map) (
-			input output uint64                     *memory_map_size,
+			input output uint64_t                     *memory_map_size,
 			input output efi_memory_descriptor_t    *memory_map,
-			output uint64                           *map_key,
-			output uint64                           *descriptor_size,
-			output uint32                           *descriptor_version
+			output uint64_t                           *map_key,
+			output uint64_t                           *descriptor_size,
+			output uint32_t                           *descriptor_version
 			);
 
 		efi_status (*allocate_pool) (
 			input efi_memory_type_t pool_type,
-			input uint64            size,
+			input uint64_t            size,
 			output void             **buffer
 			);
 
@@ -388,7 +394,7 @@ typedef struct efi_boot_services_t {
 	// Event & timer functions
 	struct {
 		efi_status (*create_event) (
-			input uint32                type,
+			input uint32_t                type,
 			input efi_tpl_t             notify_tpl,
 			input efi_event_notify_t    notify_function,
 			input void                  *notify_context,
@@ -398,13 +404,13 @@ typedef struct efi_boot_services_t {
 		efi_status (*set_timer) (
 			input efi_event_t       event,
 			input efi_timer_delay_t type,
-			input uint64            trigger_time
+			input uint64_t            trigger_time
 			);
 
 		efi_status (*wait_for_event) (
-			input uint64            number_of_events,
+			input uint64_t            number_of_events,
 			input efi_event_t       *event,
-			output uint64           *index
+			output uint64_t           *index
 			);
 
 		efi_status (*signal_event) (input efi_event_t event);
@@ -456,7 +462,7 @@ typedef struct efi_boot_services_t {
 			input efi_locate_search_type_t  search_type,
 			input efi_guid_t                *protocol   optional,
 			input void                      *search_key optional,
-			input output uint64             *buffer_size,
+			input output uint64_t             *buffer_size,
 			output efi_handle_t             *buffer
 			);
 
@@ -479,21 +485,21 @@ typedef struct efi_boot_services_t {
 			input efi_handle_t      parent_image_handle,
 			input efi_device_path_t *file_path,
 			input void              *source_buffer   optional,
-			input uint64            source_size,
+			input uint64_t          source_size,
 			output efi_handle_t     *image_handle
 			);
 
 		efi_status (*start_image) (
 			input efi_handle_t  image_handle,
-			output uint64       *exit_data_size,
-			output int16        **exit_data optional
+			output uint64_t     *exit_data_size,
+			output sint16_t     **exit_data optional
 			);
 
 		efi_status (*exit) (
 			input efi_handle_t  image_handle,
 			input efi_status    exit_status,
-			input uint64        exit_data_size,
-			input int16         *exit_data optional
+			input uint64_t      exit_data_size,
+			input sint16_t      *exit_data optional
 			);
 
 		efi_status (*unload_image) (
@@ -502,18 +508,18 @@ typedef struct efi_boot_services_t {
 
 		efi_status (*exit_boot_services) (
 			input efi_handle_t  image_handle,
-			input uint64        map_key
+			input uint64_t      map_key
 			);
 	} image;
 
     // Misc functions
-    efi_status (*get_next_monotonic_count) (output uint64 *count);
-    efi_status (*stall) (input uint64 microseconds);
+    efi_status (*get_next_monotonic_count) (output uint64_t *count);
+    efi_status (*stall) (input uint64_t microseconds);
     efi_status (*set_watchdog_timer) (
-		input uint64    timeout,
-		input uint64    watchdog_code,
-		input uint64    data_size,
-		input int16     *watchdog_data optional
+		input uint64_t    timeout,
+		input uint64_t    watchdog_code,
+		input uint64_t    data_size,
+		input sint16_t    *watchdog_data optional
 		);
 
     // DriverSupport Services
@@ -536,7 +542,7 @@ typedef struct efi_boot_services_t {
 		output void         **interface optional,
 		input efi_handle_t  agent_handle,
 		input efi_handle_t  controller_handle,
-		input uint32        attributes
+		input uint32_t      attributes
 		);
 
 	efi_status (*close_protocol) (
@@ -550,20 +556,20 @@ typedef struct efi_boot_services_t {
 		input efi_handle_t      handle,
 		input efi_guid_t        *protocol,
 		output efi_open_protocol_information_entry_t **entry_buffer,
-		output uint64           *entry_count
+		output uint64_t         *entry_count
 		);
 
     // Library Services
     efi_status (*protocols_per_handle) (
 		input efi_handle_t  handle,
 		output efi_guid_t   ***protocol_buffer,
-		output uint64       *protocol_buffer_count
+		output uint64_t     *protocol_buffer_count
 		);
 	efi_status (*locate_handle_buffer) (
 		input efi_locate_search_type_t  searchType,
 		input efi_guid_t                *protocol   optional,
 		input void                      *search_key optional,
-		input output uint64             *no_handles,
+		input output uint64_t           *no_handles,
 		output efi_handle_t             **buffer
 		);
 	efi_status (*locate_protocol) (
@@ -583,30 +589,30 @@ typedef struct efi_boot_services_t {
     // 32-bit CRC Services
     efi_status (*calculate_crc32) (
 		input void      *data,
-		input uint64    data_size,
-		output uint32   *crc32
+		input uint64_t  data_size,
+		output uint32_t *crc32
 		);
 
     // Misc Services
     efi_status (*copy_mem) (
 		input void      *destination,
 		input void      *source,
-		input uint64    length
+		input uint64_t  length
 		);
 	efi_status (*set_mem) (
 		input void      *buffer,
-		input uint64    size,
-		input uint8     value
+		input uint64_t  size,
+		input uint8_t   value
 		);
 	efi_status (*create_event_ex) (
-		input uint32                type,
+		input uint32_t              type,
 		input efi_tpl_t             notify_tpl,
 		input efi_event_notify_t    notify_function optional,
 		input const void            *notify_context optional,
 		input const efi_guid_t      *event_group    optional,
 		output efi_event_t          *event
 		);
-} efi_boot_services_t;
+};
 
 // EFI Configuration Table and GUID definitions
 
@@ -640,12 +646,14 @@ typedef struct {
 #define EFI_SYSTEM_TABLE_SIGNATURE      0x5453595320494249
 #define EFI_SYSTEM_TABLE_REVISION      (EFI_SPECIFICATION_MAJOR_REVISION<<16) | (EFI_SPECIFICATION_MINOR_REVISION)
 
-typedef struct efi_system_table_t {
+STRUCT(efi_system_table_t, efi_system_table_t);
+
+struct efi_system_table_t {
     efi_table_header_t              header;
 
-    int16                           *firmware_vendor;
-    uint32                          firmware_revision;
-	uint32                          __padding;
+    sint16_t                        *firmware_vendor;
+    uint32_t                        firmware_revision;
+	uint32_t                        __padding;
 
     efi_handle_t                    console_in_handle;
     simple_input_interface_t        *cin;
@@ -659,9 +667,9 @@ typedef struct efi_system_table_t {
     efi_runtime_services_t          *runtime_services;
     efi_boot_services_t             *boot_services;
 
-    uint64                          number_of_table_entries;
+    uint64_t                        number_of_table_entries;
     efi_configuration_table_t       *configuration_table;
 
-} efi_system_table_t;
+};
 
 #endif // !API_H

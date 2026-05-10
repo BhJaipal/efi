@@ -19,6 +19,9 @@
 #ifndef STRING_H
 #define STRING_H
 
+#define hide_copyright
+#undef hide_copyright
+
 unsigned long strlen(const char*);
 
 #endif /* ifndef STRING_H */

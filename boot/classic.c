@@ -63,7 +63,7 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 
 	init_graphics(img_handle, &boot_params->screen_info);
 
-	uint64 memory_map_key = 0;
+	uint64_t memory_map_key = 0;
 	init_mmap(boot_params, &memory_map_key);
 
 	static __attribute__((aligned(16)))
@@ -79,7 +79,7 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	};
 	struct GDTDescriptor gdt_ptr = {
 		.size = sizeof(gdt64) - 1,
-		.offset = (uint64)gdt64
+		.offset = (uint64_t)gdt64
 	};
 
 	s = global.boot->image.exit_boot_services(img_handle, memory_map_key);

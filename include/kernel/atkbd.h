@@ -19,6 +19,9 @@
 #ifndef ATKBD_H
 #define ATKBD_H
 
+#define hide_copyright
+#undef hide_copyright
+
 enum KEY_CODES {
 	KEY_F9 = 1,
 	KEY_NOT_EXIST02,

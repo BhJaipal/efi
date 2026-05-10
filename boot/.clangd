@@ -4,3 +4,4 @@ CompileFlags:
     - x86_64-unknown-windows-gnu
     - -I../include
     - -nostdinc
+    - -funsigned-char

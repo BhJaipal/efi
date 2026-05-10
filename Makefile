@@ -34,8 +34,6 @@ OBJ := $(foreach src, $(SRC), $(call SRC_to_OBJ,$(src)))
 BIOS = -bios /usr/share/ovmf/OVMF.fd
 QEMU = -no-reboot -m 256M -d int -D qemu.log
 
-MAIN      = boot/classic.c
-
 BOOT64    = BOOTX64.EFI
 KERNEL    = kernel.elf
 
@@ -88,24 +86,15 @@ init:
 	touch build/config/KERN=build:vmkern.elf
 	touch build/config/BOOT=build:virt-addr.efi
 
-build/%.o: %.S
-	$(call PRINT_STEP_CC, "CC", $(<:.S=.o))
-	@$(CC) -Iinclude $(CFLAGS) -Wall -c $< -o $@
-
 build/%.o: %.c
 	$(call PRINT_STEP_CC, "CC", $(<:.c=.o))
-	@$(CC) -Iinclude $(CFLAGS) -Wall -c $< -o $@
+	@$(CC) -funsigned-char -Iinclude $(CFLAGS) -Wall -c $< -o $@
 
 build/kernel/%.o: kernel/%.c
 	$(call PRINT_STEP_CC, "CC", $(<:.c=.o))
-	@gcc $< -c -o $@ -ffreestanding -fno-pie -fno-stack-protector -Iinclude/kernel -mcmodel=kernel
+	@gcc -funsigned-char $< -c -o $@ -ffreestanding -fno-pie -fno-stack-protector -Iinclude/kernel -mcmodel=kernel
 
-build/classic.efi: $(call SRC_to_OBJ,$(MAIN)) $(OBJ)
-	$(call PRINT_STEP_CC, "CC", $@)
-	@$(CC) $(LDFLAGS) -o $@ $^
-	@$(ARCH)-objcopy -R .comment -R .note -R .note.gnu.build-id $@
-
-build/virt-addr.efi: $(call SRC_to_OBJ,boot/virt-addr-btldr.c) $(OBJ)
+build/%.efi: build/boot/%.o $(OBJ)
 	$(call PRINT_STEP_CC, "CC", $@)
 	@$(CC) $(LDFLAGS) -o $@ $^
 	@$(ARCH)-objcopy -R .comment -R .note -R .note.gnu.build-id $@

@@ -19,93 +19,68 @@
 #ifndef TYPES_H
 #define TYPES_H
 
-#ifdef WIN32
-typedef unsigned long long  uint64;
-typedef          long long  int64;
-#else
-typedef unsigned long       uint64;
-typedef long                int64;
-#endif /* ifdef WIN32 */
+#define hide_copyright
+#undef hide_copyright
 
-typedef unsigned int        uint32;
-typedef int                 int32;
-typedef unsigned short      uint16;
-typedef short               int16;
-typedef unsigned char       uint8;
-typedef char                int8;
-typedef short               wchar;
-typedef unsigned short      wuchar;
-typedef unsigned char       uchar;
+#include "kernel/stdint.h"
 
-#define STRUCT(NAME, MEMBERS)   \
-	typedef _##NAME {           \
-	MEMBERS;                    \
-} NAME;
+#define STRUCT(NAME, ...)   \
+	typedef struct NAME __VA_ARGS__;
 
 
 typedef void* efi_handle_t;
 typedef void* efi_event_t;
-// stdcall result
-typedef int64 efi_status;
-// EFI Logical Block Addressing
-typedef uint64 efi_lba_t;
-typedef uint64 efi_tpl_t;
+/// stdcall result
+typedef sint64_t efi_status;
+/// EFI Logical Block Addressing
+typedef uint64_t efi_lba_t;
+typedef uint64_t efi_tpl_t;
 
-// Argument's value passed to function
+/// Argument's value passed to function
 #define input
-// Argument takes out value from function
+/// Argument takes out value from function
 #define output
-// Argument is optional
+/// Argument is optional
 #define optional
 
-#ifndef __cplusplus
-typedef char bool;
-#define true  (uint8) 1
-#define false (uint8) 0
-#endif // !__cplusplus
-
-#define NULL (void *) 0
-
-
 /**
- * INFO: Full description: https://uefi.org/specs/UEFI/2.10/Apx_A_GUID_and_Time_Formats.html
- * 
- *         Mnemonic        |  Byte Offset  |  Byte Length  |           Description
- *         TimeLow         |      0        |       4       | The low field of the timestamp.
- *         TimeMid         |      4        |       2       | The middle field of the timestamp.
- *   TimeHighAndVersion    |      6        |       2       | The high field of the timestamp multiplexed with the version number.
- * ClockSeqHighAndReserved |      8        |       1       | The high field of the clock sequence multiplexed with the variant.
- *      ClockSeqLow        |      9        |       1       | The low field of the clock sequence.
- *          Node           |     10        |       6       | The spatially unique node identifier
+ * |        Mnemonic        |  Byte Offset  |  Byte Length  |           Description                                                |
+ * |------------------------|---------------|---------------|----------------------------------------------------------------------|
+ * |        TimeLow         |      0        |       4       | The low field of the timestamp.                                      |
+ * |        TimeMid         |      4        |       2       | The middle field of the timestamp.                                   |
+ * |  TimeHighAndVersion    |      6        |       2       | The high field of the timestamp multiplexed with the version number. |
+ * |ClockSeqHighAndReserved |      8        |       1       | The high field of the clock sequence multiplexed with the variant.   |
+ * |     ClockSeqLow        |      9        |       1       | The low field of the clock sequence.                                 |
+ * |         Node           |     10        |       6       | The spatially unique node identifier                                 |
  *
  */
 typedef struct {
-	// TimeLow
-    uint32  data1;
-	// TimeMid
-    uint16  data2;
-	// TimeHighAndVersion
-    uint16  data3;
-	// ClockSeqHighAndReserved, ClockSeqLow, Node
-	//
-	//         0                    1        2..7
-    uint8   data4[8];
+	/// TimeLow
+    uint32_t  data1;
+	/// TimeMid
+    uint16_t  data2;
+	/// TimeHighAndVersion
+    uint16_t  data3;
+	/// | ClockSeqHighAndReserved | ClockSeqLow | Node  |
+	/// |--|--|--|
+	/// |        0                |   1         | 2..7 |
+    uint8_t   data4[8];
 } efi_guid_t;
 
 typedef struct {
-	uint16 year;
-	uint8  month;
-	uint8  day;
-	uint8  hour;
-	uint8  minute;
-	uint8  second;
-	uint8  pad1;
-	// 0 - 999,999,999
-	uint32 nanosecond;
-	// -1440 to 1440 or 2047
-	uint16 timezone;
-	uint8  daylight;
-	uint8  pad2;
+	uint16_t year;
+	uint8_t  month;
+	uint8_t  day;
+	uint8_t  hour;
+	uint8_t  minute;
+	uint8_t  second;
+	uint8_t  pad1;
+	/// 0 - 999,999,999
+	uint32_t nanosecond;
+	/// -1440 to 1440 or 2047
+	uint16_t timezone;
+	uint8_t  daylight;
+	uint8_t  pad2;
 } efi_time_t;
 
 #define EFI_TIME_DAYLIGHT_ADJUST    0x01
@@ -113,26 +88,26 @@ typedef struct {
 
 #define EFI_UNSPECIFIED_TIMEZONE    0x07FF
 
-// Format
-// Byte.Byte.Byte.Byte
+/// Format
+/// Byte.Byte.Byte.Byte
 typedef struct {
-	uint8 addr[4];
+	uint8_t addr[4];
 } efi_ipv4_addr_t;
 
-// Short:Short:Short:Short:Short:Short:Short:Short
+/// Short:Short:Short:Short:Short:Short:Short:Short
 typedef struct {
-	uint8 addr[16];
+	uint16_t addr[8];
 } efi_ipv6_addr_t;
 
 typedef struct {
-	uint8 addr[32];
+	uint8_t addr[32];
 } efi_mac_addr_t;
 
 
 typedef struct {
-    uint32 received_queue_timeout_value;
-    uint32 transmit_queue_timeout_value;
-    uint16 protocol_type_filter;
+    uint32_t received_queue_timeout_value;
+    uint32_t transmit_queue_timeout_value;
+    uint16_t protocol_type_filter;
     bool enable_unicast_receive;
     bool enable_multicast_receive;
     bool enable_broadcast_receive;
@@ -143,8 +118,8 @@ typedef struct {
 } efi_managed_network_config_data_t;
 
 
-typedef uint64 efi_physical_addr_t;
-typedef uint64 efi_virtual_addr_t;
+typedef uint64_t efi_physical_addr_t;
+typedef uint64_t efi_virtual_addr_t;
 
 typedef enum {
     ALLOCATE_ANY_PAGES,
@@ -189,15 +164,15 @@ typedef enum {
 // International Language
 //
 typedef struct {
-    uint32              type;             // Field size is 32 bits followed by 32 bit pad
-    uint32              pad;
+    uint32_t              type;             // Field size is 32 bits followed by 32 bit pad
+    uint32_t              pad;
     efi_physical_addr_t physical_start;   // Field size is 64 bits
     efi_virtual_addr_t  virtual_start;    // Field size is 64 bits
-    uint64              number_of_pages;  // Field size is 64 bits
-    uint64              attribute;        // Field size is 64 bits
+    uint64_t              number_of_pages;  // Field size is 64 bits
+    uint64_t              attribute;        // Field size is 64 bits
 } efi_memory_descriptor_t;
 
-typedef uint8   iso_639_2_t;
+typedef uint8_t   iso_639_2_t;
 #define ISO_639_2_ENTRY_SIZE    3
 
 #define EFI_PAGE_SIZE   4096

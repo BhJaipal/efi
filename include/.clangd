@@ -1,3 +1,4 @@
 CompileFlags:
   Add:
     - -nostdinc
+    - -funsigned-char

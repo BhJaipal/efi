@@ -19,6 +19,9 @@
 #ifndef PROT_H
 #define PROT_H
 
+#define hide_copyright
+#undef hide_copyright
+
 #include "api.h"
 #include "devpath.h"
 #include "types.h"
@@ -47,7 +50,7 @@
 
 
 typedef struct {
-	uint32              media_id;
+	uint32_t            media_id;
 	bool                removable_media;
 	bool                media_present;
 
@@ -55,21 +58,21 @@ typedef struct {
 	bool                read_Only;
 	bool                write_caching;
 
-	uint32              block_size;
-	uint32              io_align;
+	uint32_t            block_size;
+	uint32_t            io_align;
 
 	efi_lba_t           last_block;
 
 	/* revision 2 */
 	efi_lba_t           lowest_aligned_lba;
-	uint32              logical_blocks_per_physical_block;
+	uint32_t            logical_blocks_per_physical_block;
 	/* revision 3 */
-	uint32              optimal_transfer_length_granularity;
+	uint32_t            optimal_transfer_length_granularity;
 } efi_block_io_media_t;
 
 typedef struct efi_block_io_protocol_t efi_block_io_protocol_t;
 typedef struct efi_block_io_protocol_t {
-	uint64                  revision;
+	uint64_t                revision;
 	efi_block_io_media_t    *media;
 
 	efi_status              (*reset_blocks) (
@@ -78,16 +81,16 @@ typedef struct efi_block_io_protocol_t {
 
 	efi_status              (*read_blocks) (
 		input efi_block_io_protocol_t   *This,
-		input uint32                    media_id,
+		input uint32_t                  media_id,
 		input efi_lba_t                 lba,
-		input uint64                    buffer_size,
+		input uint64_t                  buffer_size,
 		output void                     *buffer);
 
 	efi_status              (*write_blocks) (
 		input efi_block_io_protocol_t   *This,
-		input uint32                    media_id,
+		input uint32_t                  media_id,
 		input efi_lba_t                 lba,
-		input uint64                    buffer_size,
+		input uint64_t                  buffer_size,
 		input void                      *buffer);
 
 	efi_status              (*flush_blocks) (
@@ -116,18 +119,18 @@ typedef struct efi_block_io2_protocol_t {
 
 	efi_status              (*read_blocks_ex) (
 		input efi_block_io2_protocol_t         *This,
-		input uint32                            media_id,
+		input uint32_t                          media_id,
 		input efi_lba_t                         lba,
 		input output efi_block_io2_token_t      *token,
-		input uint64                            buffer_size,
+		input uint64_t                          buffer_size,
 		output void                             *buffer);
 
 	efi_status              (*write_blocks_ex) (
 		input efi_block_io2_protocol_t         *This,
-		input uint32                            media_id,
+		input uint32_t                          media_id,
 		input efi_lba_t                         lba,
 		input output efi_block_io2_token_t      *token,
-		input uint64                            buffer_size,
+		input uint64_t                          buffer_size,
 		input void                              *buffer);
 
 	efi_status              (*flush_blocks_ex) (
@@ -147,21 +150,21 @@ typedef struct efi_block_io2_protocol_t {
 
 typedef struct efi_disk_io_protocol_t efi_disk_io_protocol_t;
 typedef struct efi_disk_io_protocol_t {
-	uint64              revision;
+	uint64_t            revision;
 
 	efi_status          (*read_disk) (
 		input efi_disk_io_protocol_t    *This,
-		input uint32                    media_id,
-		input uint64                    offset,
-		input uint64                    buffer_size,
+		input uint32_t                  media_id,
+		input uint64_t                  offset,
+		input uint64_t                  buffer_size,
 		output void                     *buffer
 		);
 
 	efi_status          (*write_disk) (
 		input efi_disk_io_protocol_t    *This,
-		input uint32                    media_id,
-		input uint64                    offset,
-		input uint64                    buffer_size,
+		input uint32_t                  media_id,
+		input uint64_t                  offset,
+		input uint64_t                  buffer_size,
 		input void                      *buffer);
 } efi_disk_io_protocol_t;
 
@@ -178,25 +181,25 @@ typedef struct {
 } efi_disk_io2_token_t;
 
 typedef struct efi_disk_io2_protocol_t {
-	uint64                            revision;
+	uint64_t                          revision;
 
 	efi_status                        (*cancel) (
 		input struct efi_disk_io2_protocol_t    *This);
 
 	efi_status                        (*read_disk_ex) (
 		input struct efi_disk_io2_protocol_t    *This,
-		input uint32                            media_id,
-		input uint64                            offset,
+		input uint32_t                          media_id,
+		input uint64_t                          offset,
 		input output efi_disk_io2_token_t       *token,
-		input uint64                            buffer_size,
+		input uint64_t                          buffer_size,
 		output void                             *buffer);
 
 	efi_status                        (*write_disk_ex) (
 		input struct efi_disk_io2_protocol_t    *This,
-		input uint32                            media_id,
-		input uint64                            offset,
+		input uint32_t                          media_id,
+		input uint64_t                          offset,
 		input output efi_disk_io2_token_t       *token,
-		input uint64                            buffer_size,
+		input uint64_t                          buffer_size,
 		input void                              *buffer);
 
 	efi_status                        (*Flush_disk_ex) (
@@ -223,7 +226,7 @@ typedef struct efi_disk_io2_protocol_t {
 typedef struct {
     efi_event_t     event;
     efi_status      status;
-    uint64          buffer_size;
+    uint64_t        buffer_size;
     void            *buffer;
 } efi_file_io_token_t;
 
@@ -233,14 +236,14 @@ typedef struct {
 #define EFI_FILE_HANDLE_REVISION           EFI_FILE_PROTOCOL_REVISION
 
 typedef struct efi_file_t {
-	uint64                  revision;
+	uint64_t                revision;
 
 	efi_status              (*open) (
 		input  struct efi_file_t            *file,
 		output struct efi_file_t            **new_handle,
-		input wchar                         *file_name,
-		input uint64                        open_mode,
-		input uint64                        attributes);
+		input wschar_t                      *file_name,
+		input uint64_t                      open_mode,
+		input uint64_t                      attributes);
 
 	efi_status              (*close) (
 		input struct efi_file_t             *file);
@@ -250,32 +253,32 @@ typedef struct efi_file_t {
 
 	efi_status              (*read) (
 		input struct efi_file_t             *file,
-		input output uint64                 *buffer_size,
+		input output uint64_t               *buffer_size,
 		output void                         *buffer);
 
 	efi_status              (*write) (
 		input struct efi_file_t             *file,
-		input output uint64                 *buffer_size,
+		input output uint64_t               *buffer_size,
 		input void                          *buffer);
 
 	efi_status              (*get_position) (
 		input struct efi_file_t             *file,
-		output uint64                       *position);
+		output uint64_t                     *position);
 
 	efi_status              (*set_position) (
 		input struct efi_file_t             *file,
-		input uint64                        position);
+		input uint64_t                      position);
 
 	efi_status              (*get_info) (
 		input struct efi_file_t             *file,
 		input efi_guid_t                    *information_type,
-		input output uint64                 *buffer_size,
+		input output uint64_t               *buffer_size,
 		output void                         *Buffer);
 
 	efi_status              (*set_info) (
 		input struct efi_file_t             *File,
 		input efi_guid_t                    *information_type,
-		input uint64                        buffer_size,
+		input uint64_t                      buffer_size,
 		input void                          *buffer);
 
 	efi_status              (*flush) (
@@ -284,9 +287,9 @@ typedef struct efi_file_t {
 	efi_status              (*open_ex) (
 		input  struct efi_file_t            *file,
 		output struct efi_file_t            **new_handle,
-		input wchar                         *file_name,
-		input uint64                        open_mode,
-		input uint64                        attributes,
+		input wschar_t                      *file_name,
+		input uint64_t                      open_mode,
+		input uint64_t                      attributes,
 		input output efi_file_io_token_t    *token);
 
 	efi_status              (*read_ex) (
@@ -313,7 +316,7 @@ typedef struct efi_file_t {
 #define EFI_FILE_IO_INTERFACE_REVISION EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_REVISION
 
 typedef struct efi_simple_file_system_protocol_t {
-	uint64                  revision;
+	uint64_t                revision;
 
 	efi_status              (*open_volume) (
 		input struct efi_simple_file_system_protocol_t  *This,
@@ -329,14 +332,14 @@ typedef efi_simple_file_system_protocol_t efi_file_io_interface_t;
     { 0x9576e92, 0x6d3f, 0x11d2, {0x8e, 0x39, 0x0, 0xa0, 0xc9, 0x69, 0x72, 0x3b} }
 
 typedef struct {
-    uint64                  size;
-    uint64                  file_size;
-    uint64                  physical_size;
+    uint64_t                size;
+    uint64_t                file_size;
+    uint64_t                physical_size;
     efi_time_t              create_time;
     efi_time_t              last_access_time;
     efi_time_t              modification_time;
-    uint64                  attribute;
-    wchar                   file_name[1];
+    uint64_t                attribute;
+    wschar_t                file_name[1];
 } efi_file_info_t;
 
 #define SIZE_OF_EFI_FILE_INFO EFI_FIELD_OFFSET(EFI_FILE_INFO,FileName)
@@ -345,12 +348,12 @@ typedef struct {
     { 0x9576e93, 0x6d3f, 0x11d2, {0x8e, 0x39, 0x0, 0xa0, 0xc9, 0x69, 0x72, 0x3b} }
 
 typedef struct {
-    uint64                  size;
+    uint64_t                size;
     bool                    read_only;
-    uint64                  volume_size;
-    uint64                  free_space;
-    uint32                  block_size;
-    wchar                   volume_label[1];
+    uint64_t                volume_size;
+    uint64_t                free_space;
+    uint32_t                block_size;
+    wschar_t                volume_label[1];
 } efi_file_system_info_t;
 
 
@@ -360,7 +363,7 @@ typedef struct {
     { 0xDB47D7D3,0xFE81, 0x11d3, {0x9A, 0x35, 0x00, 0x90, 0x27, 0x3F, 0xC1, 0x4D} }
 
 typedef struct {
-    wchar                  volume_label[1];
+    wschar_t               volume_label[1];
 } efi_file_system_volume_label_t;
 
 #define SIZE_OF_EFI_FILE_SYSTEM_VOLUME_LABEL_INFO EFI_FIELD_OFFSET(EFI_FILE_SYSTEM_VOLUME_LABEL,VolumeLabel)
@@ -381,7 +384,7 @@ typedef struct efi_load_file_protocol_t {
 		input struct efi_load_file_protocol_t   *This,
 		input efi_device_path_t                 *file_path,
 		input bool                              boot_policy,
-		input output uint64                     *buffer_size,
+		input output uint64_t                   *buffer_size,
 		input void                              *buffer optional);
 } efi_load_file_protocol_t;
 
@@ -420,15 +423,15 @@ typedef struct {
     efi_status                      (*read) (
 		input struct efi_device_io_protocol_t   *This,
 		input efi_io_width_t                    width,
-		input uint64                            address,
-		input uint64                            count,
+		input uint64_t                          address,
+		input uint64_t                          count,
 		input output void                       *buffer);
 
     efi_status                      (*write) (
 		input struct efi_device_io_protocol_t   *This,
 		input efi_io_width_t                    width,
-		input uint64                            address,
-		input uint64                            count,
+		input uint64_t                          address,
+		input uint64_t                          count,
 		input output void                       *buffer);
 } efi_io_access_t;
 
@@ -448,13 +451,13 @@ typedef struct efi_device_io_protocol_t {
 		input struct efi_device_io_protocol_t   *This,
 		input efi_io_operation_type_t           operation,
 		input efi_physical_addr_t               *host_address,
-		input output uint64                     *size,
+		input output uint64_t                   *size,
 		output efi_physical_addr_t              *device_address,
 		output void                             **mapping);
 
     efi_status                          (*pci_device_path) (
 		input struct efi_device_io_protocol_t    *This,
-		input uint64                            address,
+		input uint64_t                          address,
 		input output efi_device_path_t          **pci_device_path);
 
     efi_status                          (*unmap) (
@@ -465,7 +468,7 @@ typedef struct efi_device_io_protocol_t {
 		input struct efi_device_io_protocol_t   *This,
 		input efi_allocate_type_t               Type,
 		input efi_memory_type_t                 memory_type,
-		input uint64                            pages,
+		input uint64_t                          pages,
 		input output efi_physical_addr_t        *host_address);
 
     efi_status                          (*flush) (
@@ -473,7 +476,7 @@ typedef struct efi_device_io_protocol_t {
 
     efi_status                          (*free_buffer) (
 		input struct efi_device_io_protocol_t   *This,
-		input uint64                            pages,
+		input uint64_t                          pages,
 		input efi_physical_addr_t               host_address);
 } efi_device_io_protocol_t;
 
@@ -529,12 +532,12 @@ typedef efi_device_io_protocol_t efi_device_io_interface_t;
 #define EFI_HASH_ALGORITHM_SHA256_NOPAD EFI_HASH_ALGORITHM_SHA256_NOPAD_GUID
 
 
-typedef uint8 Efi_MD5_hash_t[16];
-typedef uint8 Efi_SHA1_hash_t[20];
-typedef uint8 Efi_SHA224_hash_t[28];
-typedef uint8 Efi_SHA256_hash_t[32];
-typedef uint8 Efi_SHA384_hash_t[48];
-typedef uint8 Efi_SHA512_hash_t[64];
+typedef uint8_t Efi_MD5_hash_t[16];
+typedef uint8_t Efi_SHA1_hash_t[20];
+typedef uint8_t Efi_SHA224_hash_t[28];
+typedef uint8_t Efi_SHA256_hash_t[32];
+typedef uint8_t Efi_SHA384_hash_t[48];
+typedef uint8_t Efi_SHA512_hash_t[64];
 
 typedef union {
   Efi_MD5_hash_t                    *Md5Hash;
@@ -550,14 +553,14 @@ typedef struct efi_hash_protocol_t {
 	efi_status                  (*get_hash_size) (
 		input const struct efi_hash_protocol_t    *This,
 		input const efi_guid_t                    *HashAlgorithm,
-		output uint64                             *HashSize);
+		output uint64_t                           *HashSize);
 
 	efi_status                  (*hash) (
 		input const struct efi_hash_protocol_t    *This,
 		input const efi_guid_t                    *hash_algorithm,
 		input bool                                extend,
-		input const uint8                         *message,
-		input uint64                              message_size,
+		input const uint8_t                       *message,
+		input uint64_t                            message_size,
 		input output efi_hash_output_t            *hash);
 } efi_hash_protocol_t;
 
@@ -567,35 +570,35 @@ typedef struct efi_unicode_collation_protocol_t efi_unicode_collation_protocol_t
 
 typedef struct efi_unicode_collation_protocol_t {
     // general
-    int64                   (*stri_coll) (
+    sint64_t                (*stri_coll) (
 		input efi_unicode_collation_protocol_t  *This,
-		input wchar                             *s1,
-		input wchar                             *s2);
+		input wschar_t                          *s1,
+		input wschar_t                          *s2);
 
     bool                    (*metai_match) (
 		input efi_unicode_collation_protocol_t  *This,
-		input wchar                             *string,
-		input wchar                             *pattern);
+		input wschar_t                          *string,
+		input wschar_t                          *pattern);
 
     bool                    (*str_lower) (
 		input efi_unicode_collation_protocol_t  *This,
-		input output wchar                      *str);
+		input output wschar_t                   *str);
 
     bool                    (*str_upper) (
 		input efi_unicode_collation_protocol_t  *This,
-		input output wchar                      *str);
+		input output wschar_t                   *str);
 
     // for supporting fat volumes
     void                    (*fat_to_str) (
 		input efi_unicode_collation_protocol_t  *This,
-		input uint64                            fat_size,
+		input uint64_t                          fat_size,
 		input char                              *fat,
-		output wchar                            *string);
+		output wschar_t                         *string);
 
     bool                    (*str_to_fat) (
 		input efi_unicode_collation_protocol_t  *This,
-		input wchar                             *string,
-		input uint64                            fat_size,
+		input wschar_t                          *string,
+		input uint64_t                          fat_size,
 		output char                             *fat);
 
     char                    *supported_languages;
@@ -609,10 +612,10 @@ typedef efi_unicode_collation_protocol_t efi_unicode_collation_interface_t;
    { 0x9042a9de, 0x23dc, 0x4a38, {0x96, 0xfb, 0x7a, 0xde, 0xd0, 0x80, 0x51, 0x6a } }
 
 typedef struct {
-  uint32            red_mask;
-  uint32            green_mask;
-  uint32            blue_mask;
-  uint32            reserved_mask;
+  uint32_t          red_mask;
+  uint32_t          green_mask;
+  uint32_t          blue_mask;
+  uint32_t          reserved_mask;
 } efi_pixel_bitmask_t;
 
 ///
@@ -626,26 +629,26 @@ typedef enum {
 
 ///
 typedef struct {
-  uint32                        version;
-  uint32                        horizontal_resolution;
-  uint32                        vertical_resolution;
+  uint32_t                      version;
+  uint32_t                      horizontal_resolution;
+  uint32_t                      vertical_resolution;
   efi_graphics_pixel_format_t   pixel_format;
   efi_pixel_bitmask_t           pixel_information;
-  uint32                        pixels_per_scan_line;
+  uint32_t                      pixels_per_scan_line;
 } efi_graphics_output_mode_information_t;
 
 ///
 typedef struct {
-  uint8 blue;
-  uint8 green;
-  uint8 red;
-  uint8 reserved;
+  uint8_t blue;
+  uint8_t green;
+  uint8_t red;
+  uint8_t reserved;
 } efi_graphics_output_blt_pixel_t;
 
 ///
 typedef union {
 	efi_graphics_output_blt_pixel_t pixel;
-	uint32                          raw;
+	uint32_t                        raw;
 } efi_graphics_output_blt_pixel_union_t;
 
 /*
@@ -683,12 +686,12 @@ typedef enum {
 
 
 typedef struct {
-	uint32                                  max_mode;
-	uint32                                  mode;
+	uint32_t                                max_mode;
+	uint32_t                                mode;
 	efi_graphics_output_mode_information_t  *info;
-	uint64                                  size_of_info;
+	uint64_t                                size_of_info;
 	efi_physical_addr_t                     frame_buffer_base;
-	uint64                                  frame_buffer_size;
+	uint64_t                                frame_buffer_size;
 } efi_graphics_output_protocol_mode_t;
 
 typedef struct efi_graphics_output_protocol_t efi_graphics_output_protocol_t;
@@ -710,8 +713,8 @@ typedef struct efi_graphics_output_protocol_t {
 **/
 	efi_status                              (*query_mode) (
 		input  efi_graphics_output_protocol_t           *This,
-		input  uint32                                   mode_number,
-		output uint64                                   *size_of_info,
+		input  uint32_t                                 mode_number,
+		output uint64_t                                 *size_of_info,
 		output efi_graphics_output_mode_information_t   **info);
 
 /**
@@ -727,7 +730,7 @@ typedef struct efi_graphics_output_protocol_t {
 **/
 	efi_status                              (*set_mode) (
 		input  efi_graphics_output_protocol_t           *This,
-		input  uint32                                   mode_number);
+		input  uint32_t                                 mode_number);
 
 /**
   @param  This         Protocol instance pointer.
@@ -751,13 +754,13 @@ typedef struct efi_graphics_output_protocol_t {
 		input  efi_graphics_output_protocol_t           *This,
 		input  efi_graphics_output_blt_pixel_t          *blt_buffer,   optional
 		input  efi_graphics_output_blt_operation_t      blt_operation,
-		input  uint64                                   sourceX,
-		input  uint64                                   sourceY,
-		input  uint64                                   destinationX,
-		input  uint64                                   destinationY,
-		input  uint64                                   width,
-		input  uint64                                   height,
-		input  uint64                                   delta         optional
+		input  uint64_t                                 sourceX,
+		input  uint64_t                                 sourceY,
+		input  uint64_t                                 destinationX,
+		input  uint64_t                                 destinationY,
+		input  uint64_t                                 width,
+		input  uint64_t                                 height,
+		input  uint64_t                                 delta         optional
 		);
 	efi_graphics_output_protocol_mode_t     *mode;
 } efi_graphics_output_protocol_t;
@@ -771,8 +774,8 @@ typedef struct efi_graphics_output_protocol_t {
     { 0x1C0C34F6, 0xD380, 0x41FA, { 0xA0, 0x49, 0x8a, 0xD0, 0x6C, 0x1A, 0x66, 0xAA} }
 
 typedef struct {
-    uint32   size_of_edid;
-    uint8   *edid;
+    uint32_t size_of_edid;
+    uint8_t *edid;
 } efi_edid_discovered_protocol_t;
 
 /*
@@ -783,8 +786,8 @@ typedef struct {
     { 0xBD8C1056, 0x9F36, 0x44EC, { 0x92, 0xA8, 0xA6, 0x33, 0x7F, 0x81, 0x79, 0x86} }
 
 typedef struct {
-    uint32   size_of_edid;
-    uint8   *edid;
+    uint32_t size_of_edid;
+    uint8_t *edid;
 } efi_edid_active_protocol_t;
 
 /*
@@ -798,9 +801,9 @@ typedef struct efi_edid_override_protocol_t {
 	efi_status (*get_edid) (
 		input struct efi_edid_override_protocol_t   *This,
 		input efi_handle_t                          *child_handle,
-		output  uint32                              *attributes,
-		input output  uint64                        *edid_size,
-		input output  uint8                         **edid);
+		output  uint32_t                            *attributes,
+		input output  uint64_t                      *edid_size,
+		input output  uint8_t                       **edid);
 } efi_edid_override_protocol_t;
 
 typedef struct efi_service_binding_t {
@@ -835,10 +838,10 @@ typedef struct efi_driver_binding_protocol_t {
 	efi_status                          (*stop) (
 		input   struct efi_driver_binding_protocol_t    *This,
 		input   efi_handle_t                            controller_handle,
-		input   uint64                                  children_length,
+		input   uint64_t                                children_length,
 		input   efi_handle_t                            *child_handle_buffer optional);
 
-	uint32                              version;
+	uint32_t                            version;
 	efi_handle_t                        image_handle;
 	efi_handle_t                        driver_binding_handle;
 } efi_driver_binding_protocol_t;
@@ -857,14 +860,14 @@ typedef struct efi_component_name2_protocol_t {
 	efi_status (*get_driver_name) (
 		input     struct efi_component_name2_protocol_t *This,
 		input     char                                  *language,
-		output    wchar                                 **driver_name);
+		output    wschar_t                              **driver_name);
 
 	efi_status (*get_controller_name) (
 		input     struct efi_component_name2_protocol_t *This,
 		input     efi_handle_t                          controller_handle,
 		input     efi_handle_t                          child_handle optional,
 		input     char                                  *language,
-		output    wchar                                 **controller_name);
+		output    wschar_t                              **controller_name);
 
 	char                                      *supported_languages;
 } efi_component_name2_protocol_t;
@@ -884,7 +887,7 @@ typedef efi_component_name2_protocol_t efi_component_name2_t;
 
 
 typedef struct {
-    uint32                          revision;
+    uint32_t                        revision;
     efi_handle_t                    parent_handle;
     struct efi_system_table_t       *system_table;
 
@@ -894,12 +897,12 @@ typedef struct {
     void                            *reserved;
 
     // Images load options
-    uint32                          load_options_size;
+    uint32_t                        load_options_size;
     void                            *load_options;
 
     // Location of where image was loaded
     void                            *image_base;
-    uint64                          image_size;
+    uint64_t                        image_size;
     efi_memory_type_t               image_code_type;
     efi_memory_type_t               image_data_type;
 
@@ -943,14 +946,14 @@ typedef efi_guid_t efi_rng_algorithm_t;
 typedef struct efi_rng_protocol_t {
 	efi_status (*get_info) (
 		input      struct efi_rng_protocol_t  *This,
-		input output  uint64                  *rng_algorithm_list_size,
+		input output  uint64_t                *rng_algorithm_list_size,
 		output     efi_rng_algorithm_t        *rng_algorithm_list);
 
 	efi_status (*get_rng) (
 		input      struct efi_rng_protocol_t  *This,
 		input      efi_rng_algorithm_t        *rng_algorithm,           optional
-		input      uint64                     rng_value_length,
-		output     uint8                      *rng_value);
+		input      uint64_t                   rng_value_length,
+		output     uint8_t                    *rng_value);
 } efi_rng_protocol_t;
 
 // EFI_PLATFORM_DRIVER_OVERRIDE_PROTOCOL
@@ -999,7 +1002,7 @@ typedef struct efi_bus_specific_driver_override_protocol_t {
 
 
 typedef struct efi_driver_family_override_protocol_t {
-	uint32 (*get_version) (
+	uint32_t (*get_version) (
 		input struct efi_driver_family_override_protocol_t  *This);
 } efi_driver_family_override_protocol_t;
 
@@ -1013,7 +1016,7 @@ typedef struct efi_driver_family_override_protocol_t {
 typedef
 efi_status (*ebc_icache_flush_t) (
 	input efi_physical_addr_t       start,
-	input uint64                    length);
+	input uint64_t                  length);
 
 typedef struct efi_ebc_protocol_t {
 	efi_status (*create_thunk) (
@@ -1033,7 +1036,7 @@ typedef struct efi_ebc_protocol_t {
 
 	efi_status (*get_version) (
 		input struct efi_ebc_protocol_t *This,
-		input output uint64             *version);
+		input output uint64_t           *version);
 
 } efi_ebc_protocol_t;
 

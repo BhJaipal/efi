@@ -34,24 +34,10 @@ typedef struct mmap_descriptor {
 	uint64_t attributes;
 } mmap_descriptor;
 
-typedef struct {
-	uint32_t* framebuffer_pointer;
-	uint32_t horizontal_resolution;
-	uint32_t vertical_resolution;
-	uint32_t pixels_per_scanline;
-} video_mode_info;
-
 /**
  * @brief Boot info struct.
  * Contains information passed to the kernel at boot time by the bootloader.
  */
-typedef struct s_boot_info {
-	mmap_descriptor *memory_map;
-	uint64_t        mmap_size;
-	uint64_t        mmap_descriptor_size;
-	video_mode_info video_mode_info;
-} boot_Info;
-
 uint32_t *framebuffer = 0;
 uint32_t pixels_per_scanline = 0;
 
@@ -134,6 +120,8 @@ void kernel_main(void *sys_table, struct boot_params *boot_params) {
 	frame_puts(name);
 	kbd_disable_translation();
 
+	frame_puts("Enter a key: ");
+
 	while (1) {
 		char status = 0;
 		do {
@@ -146,7 +134,6 @@ void kernel_main(void *sys_table, struct boot_params *boot_params) {
 
 		if (x & 0x80) continue;  // ignore key release scancodes
 
-		print_char(0xffffff, '\r');  // clear line first
 		print_hex((unsigned char)x); // then print on the clean line
 		asm("hlt\n");
 	}

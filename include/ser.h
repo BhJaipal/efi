@@ -18,6 +18,10 @@
  */
 #ifndef SER_H
 #define SER_H
+
+#define hide_copyright
+#undef hide_copyright
+
 #include "types.h"
 
 // Serial protocol
@@ -57,60 +61,59 @@ typedef enum {
 
 
 typedef struct {
-    uint32                  control_mask;
+    uint32_t                control_mask;
 
     // current Attributes
-    uint32                  timeout;
-    uint64                  baud_rate;
-    uint32                  receive_fifo_depth;
-    uint32                  data_bits;
-    uint32                  parity;
-    uint32                  stop_bits;
+    uint32_t                timeout;
+    uint64_t                baud_rate;
+    uint32_t                receive_fifo_depth;
+    uint32_t                data_bits;
+    uint32_t                parity;
+    uint32_t                stop_bits;
 } efi_serial_io_mode_t;
 
 #define SERIAL_IO_INTERFACE_REVISION    0x00010000
 
-typedef struct efi_serial_io_protocol_t {
-    uint32                       Revision;
+STRUCT(efi_serial_io_protocol_t, efi_serial_io_protocol_t);
+struct efi_serial_io_protocol_t {
+    uint32_t                     revision;
 
 	efi_status (*reset) (
 		input efi_serial_io_protocol_t  *This);
 
 	efi_status (*set_attributes) (
 		input efi_serial_io_protocol_t  *This,
-		input uint64                    baud_rate,
-		input uint32                    receive_fifo_depth,
-		input uint32                    timeout,
+		input uint64_t                  baud_rate,
+		input uint32_t                  receive_fifo_depth,
+		input uint32_t                  timeout,
 		input efi_parity_type_t         parity,
-		input uint8                     data_bits,
+		input uint8_t                   data_bits,
 		input efi_stop_bits_type_t      stop_bits
 		);
 
 	efi_status (*set_control_bits) (
 		input efi_serial_io_protocol_t  *This,
-		input uint32                    control
+		input uint32_t                  control
 		);
 
 	efi_status (*get_control_bits) (
 		input efi_serial_io_protocol_t  *This,
-		output uint32                   *control
+		output uint32_t                 *control
 		);
 
 	efi_status (*write) (
 		input efi_serial_io_protocol_t  *This,
-		input output uint64             *buffer_size,
+		input output uint64_t           *buffer_size,
 		input void                      *buffer
 		);
 
 	efi_status (*read) (
 		input efi_serial_io_protocol_t  *This,
-		input output uint64             *buffer_size,
+		input output uint64_t           *buffer_size,
 		output void                     *buffer
 		);
 
     efi_serial_io_mode_t               *Mode;
-} efi_serial_io_protocol_t;
-
-typedef efi_serial_io_protocol_t serial_io_interface_t;
+};
 
 #endif /* ifndef SER_H */
