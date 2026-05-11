@@ -1,21 +1,5 @@
-/**
- * Copyright (C) 2026 BhJaipal <jaipalbhanwariya001@gmail.com>
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- *
- * @author BhJaipal
- */
+/** SPDX-License-Identifier: GPL-3.0-or-later */
+/** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 #ifndef TYPES_H
 #define TYPES_H
 
@@ -164,12 +148,12 @@ typedef enum {
 // International Language
 //
 typedef struct {
-    uint32_t              type;             // Field size is 32 bits followed by 32 bit pad
-    uint32_t              pad;
-    efi_physical_addr_t physical_start;   // Field size is 64 bits
-    efi_virtual_addr_t  virtual_start;    // Field size is 64 bits
-    uint64_t              number_of_pages;  // Field size is 64 bits
-    uint64_t              attribute;        // Field size is 64 bits
+    uint32_t            type;
+    uint32_t            pad;
+    efi_physical_addr_t physical_start;
+    efi_virtual_addr_t  virtual_start;
+    uint64_t            number_of_pages;
+    uint64_t            attribute;
 } efi_memory_descriptor_t;
 
 typedef uint8_t   iso_639_2_t;

@@ -1,22 +1,5 @@
-/**
- * Copyright (C) 2026 BhJaipal <jaipalbhanwariya001@gmail.com>
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- *
- * @author BhJaipal
- */
-
+/** SPDX-License-Identifier: GPL-3.0-or-later */
+/** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 #ifndef API_H
 #define API_H
 
@@ -215,23 +198,23 @@ typedef struct {
 
 typedef struct {
     efi_guid_t          capsule_guid;
-    uint32_t              header_size;
-    uint32_t              flags;
-    uint32_t              capsule_image_size;
+    uint32_t            header_size;
+    uint32_t            flags;
+    uint32_t            capsule_image_size;
 } efi_capsule_header_t;
 
 typedef struct {
     efi_handle_t    agent_handle;
     efi_handle_t    controller_handle;
-    uint32_t          attributes;
-    uint32_t          open_count;
+    uint32_t        attributes;
+    uint32_t        open_count;
 } efi_open_protocol_information_entry_t;
 
 // EFI Time
 typedef struct {
         uint32_t  resolution;     // 1e-6 parts per million
         uint32_t  accuracy;       // hertz
-        bool    sets_to_zero;     // Set clears sub-second time
+        bool      sets_to_zero;   // Set clears sub-second time
 } efi_time_capabilities_t;
 
 // Standard EFI table header
@@ -278,9 +261,9 @@ struct efi_runtime_services_t {
 
 	// Virtual memory services
 	efi_status (*set_virtual_address_map) (
-		input uint64_t                    memory_map_size,
-		input uint64_t                    descriptor_size,
-		input uint32_t                    descriptor_version,
+		input uint64_t                  memory_map_size,
+		input uint64_t                  descriptor_size,
+		input uint32_t                  descriptor_version,
 		input efi_memory_descriptor_t   *virtual_map
 		);
 
@@ -318,30 +301,30 @@ struct efi_runtime_services_t {
     efi_status (*get_next_high_monotonic_count) (output uint32_t *high_count);
 
     efi_status (*reset_system) (
-		input efi_reset_type_t  reset_type,
-		input efi_status        reset_status,
-		input uint64_t            data_size,
-		input sint16_t            *reset_data optional
+		input efi_reset_type_t      reset_type,
+		input efi_status            reset_status,
+		input uint64_t              data_size,
+		input sint16_t              *reset_data optional
 		);
 
     efi_status (*update_capsule) (
 		input efi_capsule_header_t  **capsule_header_array,
-		input uint64_t                capsule_count,
+		input uint64_t              capsule_count,
 		input efi_physical_addr_t   scatter_gather_list optional
 		);
 
     efi_status (*query_capsule_capabilities) (
 		input  efi_capsule_header_t     **capsule_header_array,
-		input  uint64_t                   capsule_count,
-		output uint64_t                   *maximum_capsule_size,
+		input  uint64_t                 capsule_count,
+		output uint64_t                 *maximum_capsule_size,
 		output efi_reset_type_t         *reset_type
 		);
 
     efi_status (*query_variable_info) (
-		input  uint32_t       mttributes,
-		output uint64_t       *maximum_variable_storage_size,
-		output uint64_t       *remaining_variable_storage_size,
-		output uint64_t       *maximum_variable_size
+		input  uint32_t             attributes,
+		output uint64_t             *maximum_variable_storage_size,
+		output uint64_t             *remaining_variable_storage_size,
+		output uint64_t             *maximum_variable_size
 		);
 };
 
@@ -363,26 +346,26 @@ struct efi_boot_services_t {
 		efi_status (*allocate_pages) (
 			input efi_allocate_type_t   type,
 			input efi_memory_type_t     memory_type,
-			input uint64_t                no_pages,
+			input uint64_t              no_pages,
 			output efi_physical_addr_t  *memory
 			);
 
 		efi_status (*free_pages) (
 			input efi_physical_addr_t  memory,
-			input uint64_t               no_pages
+			input uint64_t              no_pages
 			);
 
 		efi_status (*get_memory_map) (
-			input output uint64_t                     *memory_map_size,
+			input output uint64_t                   *memory_map_size,
 			input output efi_memory_descriptor_t    *memory_map,
-			output uint64_t                           *map_key,
-			output uint64_t                           *descriptor_size,
-			output uint32_t                           *descriptor_version
+			output uint64_t                         *map_key,
+			output uint64_t                         *descriptor_size,
+			output uint32_t                         *descriptor_version
 			);
 
 		efi_status (*allocate_pool) (
 			input efi_memory_type_t pool_type,
-			input uint64_t            size,
+			input uint64_t          size,
 			output void             **buffer
 			);
 
@@ -394,7 +377,7 @@ struct efi_boot_services_t {
 	// Event & timer functions
 	struct {
 		efi_status (*create_event) (
-			input uint32_t                type,
+			input uint32_t              type,
 			input efi_tpl_t             notify_tpl,
 			input efi_event_notify_t    notify_function,
 			input void                  *notify_context,
@@ -404,13 +387,13 @@ struct efi_boot_services_t {
 		efi_status (*set_timer) (
 			input efi_event_t       event,
 			input efi_timer_delay_t type,
-			input uint64_t            trigger_time
+			input uint64_t          trigger_time
 			);
 
 		efi_status (*wait_for_event) (
-			input uint64_t            number_of_events,
+			input uint64_t          number_of_events,
 			input efi_event_t       *event,
-			output uint64_t           *index
+			output uint64_t         *index
 			);
 
 		efi_status (*signal_event) (input efi_event_t event);
@@ -462,7 +445,7 @@ struct efi_boot_services_t {
 			input efi_locate_search_type_t  search_type,
 			input efi_guid_t                *protocol   optional,
 			input void                      *search_key optional,
-			input output uint64_t             *buffer_size,
+			input output uint64_t           *buffer_size,
 			output efi_handle_t             *buffer
 			);
 

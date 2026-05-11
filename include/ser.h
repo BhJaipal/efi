@@ -1,21 +1,5 @@
-/**
- * Copyright (C) 2026 BhJaipal <jaipalbhanwariya001@gmail.com>
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- *
- * @author BhJaipal
- */
+/** SPDX-License-Identifier: GPL-3.0-or-later */
+/** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 #ifndef SER_H
 #define SER_H
 
@@ -41,10 +25,14 @@ typedef enum {
 } efi_parity_type_t;
 
 typedef enum {
+	/// Default value
     DEFAULT_STOP_BITS,
-    ONE_STOP_BIT,         // 1 stop bit
-    ONE_FIVE_STOP_BITS,    // 1.5 stop bits
-    TWO_STOP_BITS         // 2 stop bits
+	/// 1 stop bit
+    ONE_STOP_BIT,
+	/// 1.5 stop bits
+    ONE_FIVE_STOP_BITS,
+	/// 2 stop bits
+    TWO_STOP_BITS
 } efi_stop_bits_type_t;
 
 #define CLEAR_TO_SEND                   0x0010  // RO
@@ -63,7 +51,6 @@ typedef enum {
 typedef struct {
     uint32_t                control_mask;
 
-    // current Attributes
     uint32_t                timeout;
     uint64_t                baud_rate;
     uint32_t                receive_fifo_depth;
@@ -78,9 +65,22 @@ STRUCT(efi_serial_io_protocol_t, efi_serial_io_protocol_t);
 struct efi_serial_io_protocol_t {
     uint32_t                     revision;
 
+	/**
+	 * Reset serial io device
+	 * @param This
+	 */
 	efi_status (*reset) (
 		input efi_serial_io_protocol_t  *This);
 
+	/**
+	 * @param This
+	 * @param baud_rate
+	 * @param receive_fifo_depth
+	 * @param timeout
+	 * @param parity
+	 * @param data_bits
+	 * @param stop_bits
+	 */
 	efi_status (*set_attributes) (
 		input efi_serial_io_protocol_t  *This,
 		input uint64_t                  baud_rate,
@@ -91,22 +91,40 @@ struct efi_serial_io_protocol_t {
 		input efi_stop_bits_type_t      stop_bits
 		);
 
+	/**
+	 * @param This
+	 * @param control
+	 */
 	efi_status (*set_control_bits) (
 		input efi_serial_io_protocol_t  *This,
 		input uint32_t                  control
 		);
 
+	/**
+	 * @param This
+	 * @param control
+	 */
 	efi_status (*get_control_bits) (
 		input efi_serial_io_protocol_t  *This,
 		output uint32_t                 *control
 		);
 
+	/**
+	 * @param This
+	 * @param buffer_size data length
+	 * @param buffer data
+	 */
 	efi_status (*write) (
 		input efi_serial_io_protocol_t  *This,
 		input output uint64_t           *buffer_size,
 		input void                      *buffer
 		);
 
+	/**
+	 * @param This
+	 * @param buffer_size data length
+	 * @param buffer data
+	 */
 	efi_status (*read) (
 		input efi_serial_io_protocol_t  *This,
 		input output uint64_t           *buffer_size,

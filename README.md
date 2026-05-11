@@ -32,7 +32,7 @@ efi
 │  ├── uefi.iso
 │  ├── *.efi
 │  └── *.elf
-
+│
 ├── kernel                              (example kernel)
 │  ├── *.c
 │  ├── kernel.ld                        (no virtual address)
