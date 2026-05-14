@@ -1,23 +1,5 @@
-/**
- * efi
- *
- * Copyright (C) 2024 BhJaipal <jaipalbhanwariya001@gmail.com>
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- *
- * @author BhJaipal
- */
+/** SPDX-License-Identifier: GPL-3.0-or-later */
+/** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 #include <kernel/bootparam.h>
 #include <err.h>
 #include <lib.h>
@@ -43,9 +25,8 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 		return s;
 	}
 
-	Elf64 *kernel = NULL;
-	global.boot->memory.allocate_pool(EFI_LOADER_DATA, sizeof(Elf64), (void**)&kernel);
-	load_kernel_image(root_fs, KERNEL_EXECUTABLE_PATH, kernel);
+	uint64_t kentry = 0;
+	load_kernel_image(root_fs, KERNEL_EXECUTABLE_PATH, &kentry);
 
 	{
 		efi_guid_t gSerial = EFI_SERIAL_IO_PROTOCOL_GUID;
@@ -59,6 +40,14 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 	struct boot_params *boot_params = NULL;
 	global.boot->memory.allocate_pool(EFI_LOADER_DATA, sizeof(struct boot_params), (void**)&boot_params);
 	global.boot->set_mem(boot_params, sizeof(struct boot_params), 0);
+
+	efi_guid_t var_guid = EFI_GLOBAL_VARIABLE;
+	void *data = NULL;
+	uint64_t data_len = 0;
+	global.runtime->variable.get_variable((wsstr_t)u"SecureBoot", &var_guid, NULL, &data_len, data);
+	boot_params->secure_boot = ((sint8_t*)data)[0];
+
+	global.runtime->variable.get_variable((wsstr_t)u"SetupMode", &var_guid, NULL, &data_len, data);
 
 
 	init_graphics(img_handle, &boot_params->screen_info);
@@ -77,6 +66,11 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 		unsigned short      size;
 		unsigned long long  offset;
 	};
+
+	memcpy(&boot_params->efi_info.efi_loader_signature, "EL64", 4);
+	boot_params->efi_info.efi_systab = (uint32_t)(uint64_t)system_table;
+	boot_params->efi_info.efi_systab_hi = (uint64_t)system_table >> 32;
+
 	struct GDTDescriptor gdt_ptr = {
 		.size = sizeof(gdt64) - 1,
 		.offset = (uint64_t)gdt64
@@ -99,7 +93,7 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table) {
 		:
 		:
 			[gdtr]  "r" (&gdt_ptr),
-			[entry] "r" (kernel->head.e_entry),
+			[entry] "r" (kentry),
 			[info]  "r" (system_table),
 			[boot]  "r" (boot_params)
 		: "memory"

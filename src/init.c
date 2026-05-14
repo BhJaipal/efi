@@ -1,8 +1,6 @@
 #include <api.h>
 #include <prot.h>
 #include <kernel/bootparam.h>
-#include "kernel/screen_info.h"
-#include "types.h"
 #include <lib.h>
 #include <err.h>
 
@@ -162,35 +160,35 @@ void init_graphics(efi_handle_t img_handle, void *linux_kernel_screen_info) {
 
 void setup_kernel_paging() {
 	uint64_t old_cr3;
-    asm volatile("mov %%cr3, %0" : "=r"(old_cr3));
-    uint64_t *old_pml4 = (uint64_t*)(old_cr3 & ~0xFFFULL); // mask off flags
+	asm volatile("mov %%cr3, %0" : "=r"(old_cr3));
+	uint64_t *old_pml4 = (uint64_t*)(old_cr3 & ~0xFFFULL); // mask off flags
 
-    // Allocate a new writable PML4
-    efi_physical_addr_t new_pml4_phys = 0;
-    global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &new_pml4_phys);
-    uint64_t *new_pml4 = (uint64_t*)new_pml4_phys;
+	// Allocate a new writable PML4
+	efi_physical_addr_t new_pml4_phys = 0;
+	global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &new_pml4_phys);
+	uint64_t *new_pml4 = (uint64_t*)new_pml4_phys;
 
-    // Copy UEFI's entire PML4 into our new one
-    global.boot->copy_mem(new_pml4, old_pml4, 0x1000);
+	// Copy UEFI's entire PML4 into our new one
+	global.boot->copy_mem(new_pml4, old_pml4, 0x1000);
 
-    // Allocate higher-half tables
-    uint64_t *pdpt, *pd;
-    efi_physical_addr_t pdpt_phys = 0, pd_phys = 0;
-    global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &pdpt_phys);
-    global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &pd_phys);
-    pdpt = (uint64_t*)pdpt_phys;
-    pd   = (uint64_t*)pd_phys;
-    global.boot->set_mem(pdpt, 0x1000, 0);
-    global.boot->set_mem(pd,   0x1000, 0);
+	// Allocate higher-half tables
+	uint64_t *pdpt, *pd;
+	efi_physical_addr_t pdpt_phys = 0, pd_phys = 0;
+	global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &pdpt_phys);
+	global.boot->memory.allocate_pages(ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &pd_phys);
+	pdpt = (uint64_t*)pdpt_phys;
+	pd   = (uint64_t*)pd_phys;
+	global.boot->set_mem(pdpt, 0x1000, 0);
+	global.boot->set_mem(pd,   0x1000, 0);
 
-    // Graft higher-half onto new PML4
-    new_pml4[511] = pdpt_phys | PAGE_PRESENT | PAGE_WRITE;
-    pdpt[510]     = pd_phys   | PAGE_PRESENT | PAGE_WRITE;
-    pd[8] = 0x1000000ULL | PAGE_PRESENT | PAGE_WRITE | PAGE_SIZE_2MB;
-    pd[9] = 0x1200000ULL | PAGE_PRESENT | PAGE_WRITE | PAGE_SIZE_2MB;
+	// Graft higher-half onto new PML4
+	new_pml4[511] = pdpt_phys | PAGE_PRESENT | PAGE_WRITE;
+	pdpt[510]     = pd_phys   | PAGE_PRESENT | PAGE_WRITE;
+	pd[8] = 0x1000000ULL | PAGE_PRESENT | PAGE_WRITE | PAGE_SIZE_2MB;
+	pd[9] = 0x1200000ULL | PAGE_PRESENT | PAGE_WRITE | PAGE_SIZE_2MB;
 
-    // Switch to new PML4
-    asm volatile("mov %0, %%cr3" :: "r"(new_pml4_phys) : "memory");
+	// Switch to new PML4
+	asm volatile("mov %0, %%cr3" :: "r"(new_pml4_phys) : "memory");
 }
 
 efi_status init_mmap(struct boot_params *boot_params, uint64_t *memory_map_key) {
@@ -237,5 +235,6 @@ efi_status load_root_fs(efi_file_t **root_fs) {
 	} else {
 		printf("RootFS loaded\r\n");
 	}
+	global.boot->memory.free_pool(fs_proto);
 	return s;
 }

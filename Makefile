@@ -88,11 +88,11 @@ init:
 
 build/%.o: %.c
 	$(call PRINT_STEP_CC, "CC", $(<:.c=.o))
-	@$(CC) -funsigned-char -Iinclude $(CFLAGS) -Wall -c $< -o $@
+	@$(CC) -funsigned-char -Iinclude -Iinclude/kernel $(CFLAGS) -Wall -c $< -o $@
 
 build/kernel/%.o: kernel/%.c
 	$(call PRINT_STEP_CC, "CC", $(<:.c=.o))
-	@gcc -funsigned-char $< -c -o $@ -ffreestanding -fno-pie -fno-stack-protector -Iinclude/kernel -mcmodel=kernel
+	@gcc -funsigned-char $< -c -o $@ -ffreestanding -fno-pie -fno-stack-protector -Iinclude -Iinclude/kernel -mcmodel=kernel
 
 build/%.efi: build/boot/%.o $(OBJ)
 	$(call PRINT_STEP_CC, "CC", $@)
@@ -152,7 +152,6 @@ build/uefi.iso: build/iso/efi.img
 		-isohybrid-gpt-basdat \
 		-o $@ build/iso/ 2> /dev/null
 
-ONESHELL:
 img: build/uefi.img
 	@printf "  $(GREEN) QEMU $(NC)  $(BOLD)  $<$(NC)\n"
 	@qemu-system-x86_64 $(BIOS) \

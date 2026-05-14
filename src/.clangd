@@ -1,8 +1,9 @@
 CompileFlags:
   Add:
     - -nostdinc
-    - -nostdlib
+    - -nostdinc++
     - -target
     - x86_64-unknown-windows-gnu
     - -I../include
+    - -I../include/kernel
     - -funsigned-char

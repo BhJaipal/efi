@@ -1,4 +1,4 @@
-#include "types.h"
+#include <stdint.h>
 #include <err.h>
 #include <lib.h>
 
@@ -47,7 +47,7 @@ void load_segment(efi_file_t *kernel_img, Elf64_phdr_t *phdr) {
 void load_kernel_image(
 	input efi_file_t* root_file_system,
 	input wustr_t kernel_image_filename,
-	Elf64 *elf_object
+	uint64_t *kentry
 ) {
 	efi_file_t *kernel_img = NULL;
 	if (EFI_ERROR(root_file_system->open(root_file_system, &kernel_img, (wsstr_t)kernel_image_filename, EFI_FILE_MODE_READ, EFI_FILE_READ_ONLY))) {
@@ -57,14 +57,15 @@ void load_kernel_image(
 		printf("Found kernel\r\n");
 	}
 
+	Elf64_hdr_t elf_object = {0};
 	uint64_t size = 64;
-	kernel_img->read(kernel_img, &size, &elf_object->head);
+	kernel_img->read(kernel_img, &size, &elf_object);
 
 	efi_status s = 0;
 
-	if (!memcmp(elf_object->head.e_ident.ei_magic, Elf_Ident_Magic, 4) && 
-		elf_object->head.e_type == ET_EXEC && 
-		elf_object->head.e_machine == EM_X86_64
+	if (!memcmp(elf_object.e_ident.ei_magic, Elf_Ident_Magic, 4) && 
+		elf_object.e_type == ET_EXEC && 
+		elf_object.e_machine == EM_X86_64
 	) {
 		printf("Valid elf executable\r\n");
 		printf("ehdr:\r\n  ehdr.e_type = ET_EXEC\r\n  ehdr.e_machine = EM_X86_64\r\n");
@@ -73,22 +74,24 @@ void load_kernel_image(
 		return;
 	}
 
-	kernel_img->set_position(kernel_img, elf_object->head.e_phoff);
+	kernel_img->set_position(kernel_img, elf_object.e_phoff);
 
-	size = elf_object->head.e_phnum * elf_object->head.e_phentsize;
-	global.boot->memory.allocate_pool(EFI_LOADER_DATA, size, (void*)&elf_object->phdr);
-	s = kernel_img->read(kernel_img, &size, elf_object->phdr);
-	ON_ERR(s,return, "Can't load program header\r\n");
-	printf("sizeof phdr: %ld = %d * %d\r\n", size, elf_object->head.e_phnum, elf_object->head.e_phentsize);
+	Elf64_phdr_t *phdr = NULL;
+	size = elf_object.e_phnum * elf_object.e_phentsize;
+	global.boot->memory.allocate_pool(EFI_LOADER_DATA, size, (void*)&phdr);
+	s = kernel_img->read(kernel_img, &size, phdr);
+	ON_ERR(s,return, "Can't load program r\r\n");
+	printf("sizeof phdr: %ld = %d * %d\r\n", size, elf_object.e_phnum, elf_object.e_phentsize);
 
-	for (uint16_t i = 0; i < elf_object->head.e_phnum; i++) {
-		Elf64_phdr_t *phdr = elf_object->phdr + i;
-		if (phdr->p_type == PT_LOAD) {
-			load_segment(kernel_img, phdr);
+	for (uint16_t i = 0; i < elf_object.e_phnum; i++) {
+		Elf64_phdr_t *phdr_ = phdr + i;
+		if (phdr_->p_type == PT_LOAD) {
+			load_segment(kernel_img, phdr_);
 		}
 	}
 	printf("Done all phdr\r\n");
+	global.boot->memory.free_pool(phdr);
 	kernel_img->close(kernel_img);
-
 	printf("Kernel loaded\r\n");
+	*kentry = elf_object.e_entry;
 }

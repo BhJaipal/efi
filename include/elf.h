@@ -457,17 +457,12 @@ typedef struct {
 } st_info_t;
 
 typedef struct {
-	uint32_t      st_name;
+	uint32_t    st_name;
     st_info_t   st_info;
     stv_t       st_other;
-    uint16_t      st_shndx;
-    uint64_t      st_value;
-    uint64_t      st_size;
+    uint16_t    st_shndx;
+    uint64_t    st_value;
+    uint64_t    st_size;
 } Elf64_sym_t;
-
-typedef struct {
-	Elf64_hdr_t  head;
-	Elf64_phdr_t *phdr;
-} Elf64;
 
 #endif /* ifndef ELF_H */

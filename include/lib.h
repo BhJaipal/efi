@@ -235,7 +235,7 @@ void load_segment(efi_file_t *kernel_img, Elf64_phdr_t *phdr);
 void load_kernel_image(
 	input efi_file_t* root_file_system,
 	input wustr_t kernel_image_filename,
-	Elf64 *elf_object
+	uint64_t *kentry
 );
 
 /*!
