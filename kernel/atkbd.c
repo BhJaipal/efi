@@ -1,4 +1,9 @@
+/** SPDX-License-Identifier: GPL-3.0-or-later */
+/** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 #include <port.h>
+
+#define hide_copyright
+#undef hide_copyright
 
 void wait_kbd_write() {
     char status;

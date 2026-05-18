@@ -1,13 +1,14 @@
 CFLAGS  = -ffreestanding -fshort-wchar -mno-red-zone -mabi=ms -Wall -Wextra
 LDFLAGS = -nostdlib \
-    		-Wl,-subsystem,10 \
-    		-Wl,-entry,efi_main \
-			-Wl,--pic-executable \
-    		-Wl,--file-alignment,512 \
-    		-Wl,--section-alignment,4096
+			--subsystem 10 \
+			--entry efi_main \
+			--pic-executable \
+			--file-alignment 512 \
+			--section-alignment 4096
 
 ARCH = x86_64-w64-mingw32
-CC = $(ARCH)-gcc-win32
+CC = $(ARCH)-gcc
+LD = $(ARCH)-ld
 
 define SRC_to_OBJ
 build/$(basename $(1)).o
@@ -22,10 +23,10 @@ CYAN         := \033[96m
 BOLD         := \033[1m
 NC           := \033[0m
 
-PRINT_STEP_DEL   = @printf "  $(RED)%-7s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
-PRINT_STEP       = @printf "  $(YELLOW)%-7s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
-PRINT_STEP_CC    = @printf "  $(BLUE)%-7s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
-PRINT_STEP_MSDOS = @printf "  $(CYAN)%-7s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
+PRINT_STEP_DEL   = @printf "  $(RED)%-10s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
+PRINT_STEP       = @printf "  $(YELLOW)%-10s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
+PRINT_STEP_CC    = @printf "  $(BLUE)%-10s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
+PRINT_STEP_MSDOS = @printf "  $(CYAN)%-10s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
 
 SRC := $(wildcard src/*.c)
 ELF_OBJ = $(foreach src, $(wildcard kernel/*.c), build/$(basename $(src)).o)
@@ -39,21 +40,25 @@ KERNEL    = kernel.elf
 
 CONF_KERN = $(subst :,/,$(patsubst build/config/KERN=%,%,$(wildcard build/config/KERN=*)))
 CONF_BOOT = $(subst :,/,$(patsubst build/config/BOOT=%,%,$(wildcard build/config/BOOT=*)))
+CONF_IMG  =             $(patsubst build/config/IMG=%,%,$(wildcard build/config/IMG=*))
 
 BOOT ?= $(CONF_BOOT)
 KERN ?= $(CONF_KERN)
+IMG  ?= $(CONF_IMG)
 
 all: help
 
 get_config:
-	@echo $(subst :,/,$(patsubst build/config/%,%,$(wildcard build/config/KERN=*)))
-	@echo $(subst :,/,$(patsubst build/config/%,%,$(wildcard build/config/BOOT=*)))
+	@echo KERN=$(CONF_KERN)
+	@echo BOOt=$(CONF_BOOT)
+	@echo IMG=$(CONF_IMG)
 
 SHELL := /bin/bash
 .ONESHELL:
 set_config:
 	@updated_k=
 	@updated_b=
+	@updated_i=
 	@if [[ "$(BOOT)" != "$(CONF_BOOT)" ]]; then \
 		updated_b=1;                            \
 	fi
@@ -62,50 +67,57 @@ set_config:
 		updated_k=1;                            \
 	fi
 	
-	@if ((  updated_b && updated_k )); then                                         \
-		printf "BOOT=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(BOOT)\e[0m\n" $(CONF_BOOT);   \
-		printf "KERN=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(KERN)\e[0m\n" $(CONF_KERN);   \
-		rm build/config/*;                                                          \
-		touch build/config/BOOT=$(subst /,:,$(BOOT));                               \
-		touch build/config/KERN=$(subst /,:,$(KERN));                               \
-	elif (( updated_k )); then                                                      \
-		printf "KERN=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(KERN)\e[0m\n" $(CONF_KERN);   \
-		rm build/config/KERN*;                                                      \
-		touch build/config/KERN=$(subst /,:,$(KERN));                               \
-	elif (( updated_b )); then                                                      \
-		printf "BOOT=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(BOOT)\e[0m\n" $(CONF_BOOT);   \
-		rm build/config/BOOT*;                                                      \
-		touch build/config/BOOT=$(subst /,:,$(BOOT));                               \
-	else                                                                            \
-		echo "No update";                                                           \
+	@if [[ "$(IMG)"  != "$(CONF_IMG)"  ]]; then \
+		updated_i=1;                            \
+	fi
+	
+	@if ((  !updated_b && !updated_k && !updated_i )); then                             \
+		echo "No update";                                                               \
+	else                                                                                \
+		if (( updated_k )); then                                                        \
+			printf "KERN=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(KERN)\e[0m\n" $(CONF_KERN);   \
+			rm build/config/KERN*;                                                      \
+			touch build/config/KERN=$(subst /,:,$(KERN));                               \
+		fi;                                                                             \
+		if (( updated_b )); then                                                        \
+			printf "BOOT=\e[91m%-20s \e[0;1m ➜ \e[0;92m $(BOOT)\e[0m\n" $(CONF_BOOT);   \
+			rm build/config/BOOT*;                                                      \
+			touch build/config/BOOT=$(subst /,:,$(BOOT));                               \
+		fi;                                                                             \
+		if (( updated_i )); then                                                        \
+			printf "IMG=\e[91m%-20s  \e[0;1m ➜ \e[0;92m $(IMG)\e[0m\n" $(CONF_IMG);     \
+			rm build/config/IMG*;                                                       \
+			touch build/config/IMG=$(IMG);                                              \
+		fi;                                                                             \
 	fi
 
 init:
 	mkdir -p build/config build/src build/kernel build/boot build/iso
-	rm    build/config/*
-	touch build/config/KERN=build:vmkern.elf
-	touch build/config/BOOT=build:virt-addr.efi
+	rm       build/config/*
+	touch    build/config/KERN=build:vmkern.elf
+	touch    build/config/BOOT=build:virt-addr.efi
+	touch    build/config/IMG=msutil.img
 
 build/%.o: %.c
-	$(call PRINT_STEP_CC, "CC", $(<:.c=.o))
+	$(call PRINT_STEP_CC, "CC.EFI", $(<:.c=.o))
 	@$(CC) -funsigned-char -Iinclude -Iinclude/kernel $(CFLAGS) -Wall -c $< -o $@
 
 build/kernel/%.o: kernel/%.c
-	$(call PRINT_STEP_CC, "CC", $(<:.c=.o))
+	$(call PRINT_STEP_CC, "CC.ELF", $(<:.c=.o))
 	@gcc -funsigned-char $< -c -o $@ -ffreestanding -fno-pie -fno-stack-protector -Iinclude -Iinclude/kernel -mcmodel=kernel
 
 build/%.efi: build/boot/%.o $(OBJ)
-	$(call PRINT_STEP_CC, "CC", $@)
-	@$(CC) $(LDFLAGS) -o $@ $^
+	$(call PRINT_STEP, "LD.EFI", $@)
+	@$(LD) $(LDFLAGS) -o $@ $^
 	@$(ARCH)-objcopy -R .comment -R .note -R .note.gnu.build-id $@
 
 build/kernel.elf: $(ELF_OBJ)
-	$(call PRINT_STEP, "LD", $@)
+	$(call PRINT_STEP, "LD.ELF", $@)
 	@ld -T./kernel/kernel.ld --build-id -o $@ $^
 	@strip $@
 
 build/vmkern.elf: $(ELF_OBJ)
-	$(call PRINT_STEP, "LD", $@)
+	$(call PRINT_STEP, "LD.WIN32", $@)
 	@ld -T./kernel/vmkern.ld --build-id -o $@ $^
 	@strip $@
 
@@ -123,37 +135,52 @@ build/uefi.img: $(CONF_BOOT) $(CONF_KERN)
 	@parted $@ -s set 1 esp on
 	
 	$(call PRINT_STEP_MSDOS, "MSUTIL", $@)
-	@mformat -i $@@@2M              -F -n "NerOS"
+	@mformat -i $@@@2M              -F -n "NEROS"
 	@mmd     -i $@@@2M              ::/EFI
 	@mmd     -i $@@@2M              ::/EFI/BOOT
 	@mcopy   -i $@@@2M $(CONF_BOOT) ::/EFI/BOOT/$(BOOT64)
 	@mcopy   -i $@@@2M $(CONF_KERN) ::/$(KERNEL)
 
-build/iso/efi.img: $(CONF_BOOT)  $(CONF_KERN)
-	$(call PRINT_STEP_MSDOS, "DD", $@)
-	@echo "" > $@
-	@dd if=/dev/zero of=$@ bs=1M count=17 2> /dev/null
+.ONESHELL:
+build/iso/mount.img: $(CONF_BOOT)  $(CONF_KERN)
+	@rm build/iso/*.img
+	$(call PRINT_STEP_MSDOS, "TRUNCATE", $@)
+	@kernel_sz=$$(du -b $(CONF_KERN) | sed 's/\t[a-zA-Z\/\.\-]*//')
+	@boot_sz=$$(du -b $(CONF_BOOT) | sed 's/\t[a-zA-Z\/\.\-]*//')
+	@raw_sz=$$(($$kernel_sz + $$boot_sz + 65536))
+	@aligned_sz=$$(( ($$raw_sz + 511) / 512 * 512 ))
+	@truncate -s $$aligned_sz $@
+	@sudo ./gen-img.sh $@ $(CONF_BOOT) $(CONF_KERN) $(KERNEL)
 	
-	$(call PRINT_STEP_MSDOS, "MSUTIL", $@)
-	@mkfs.vfat $@              -F 16  > /dev/null
-	@mmd   -i  $@              ::/EFI
-	@mmd   -i  $@              ::/EFI/BOOT
-	@mcopy -i  $@ $(CONF_BOOT) ::/EFI/BOOT/$(BOOT64)
-	@mcopy -i  $@ $(CONF_KERN) ::/$(KERNEL)
-	@mkdir -p  build/iso/EFI/BOOT
+.ONESHELL:
+build/iso/msutil.img: $(CONF_BOOT)  $(CONF_KERN)
+	@rm build/iso/*.img
+	$(call PRINT_STEP_MSDOS, "TRUNCATE", $@)
+	@kernel_sz=$$(du -b $(CONF_KERN) | sed 's/\t[a-zA-Z\/\.\-]*//')
+	@boot_sz=$$(du -b $(CONF_BOOT) | sed 's/\t[a-zA-Z\/\.\-]*//')
+	@raw_sz=$$(($$kernel_sz + $$boot_sz + 65536))
+	@aligned_sz=$$(( ($$raw_sz + 511) / 512 * 512 ))
+	@truncate -s $$aligned_sz $@
+	
+	$(call PRINT_STEP_MSDOS, "MKVFAT", $@)
+	@mkfs.vfat $@ -n "NEROS" > /dev/null
+	@mmd   -i $@              ::/EFI
+	@mmd   -i $@              ::/EFI/BOOT
+	@mcopy -i $@ $(CONF_BOOT) ::/EFI/BOOT/$(BOOT64)
+	@mcopy -i $@ $(CONF_KERN) ::/$(KERNEL)
 
-build/uefi.iso: build/iso/efi.img
-	@printf "   $(CYAN)%-7s$(NC)  $(BOLD)%s$(NC)\n" "XORRISO" "$@"
-	@xorriso -as mkisofs \
-		-R -J -V "NerOS" \
-		-e efi.img \
-		-no-emul-boot \
-		-append_partition 2 0xef $< \
-		-isohybrid-gpt-basdat \
+build/uefi.iso: build/iso/$(CONF_IMG)
+	@printf "   $(CYAN)%-10s$(NC)  $(BOLD)%s$(NC)\n" "XORRISO" "$@"
+	@xorriso -as mkisofs        \
+		-V "NEROS"              \
+		-c boot.cat             \
+		-e $(CONF_IMG)          \
+		-no-emul-boot           \
+		-isohybrid-gpt-basdat   \
 		-o $@ build/iso/ 2> /dev/null
 
 img: build/uefi.img
-	@printf "  $(GREEN) QEMU $(NC)  $(BOLD)  $<$(NC)\n"
+	@printf "  $(GREEN) QEMU $(NC)     $(BOLD)  $<$(NC)\n"
 	@qemu-system-x86_64 $(BIOS) \
 		-drive file=$<,format=raw \
 		-net none \
@@ -162,7 +189,7 @@ img: build/uefi.img
 	@printf "\n\r"
 
 iso: build/uefi.iso
-	@printf "  $(GREEN) QEMU $(NC)  $(BOLD)  $<$(NC)\n"
+	@printf "  $(GREEN) QEMU $(NC)     $(BOLD)  $<$(NC)\n"
 	@qemu-system-x86_64 $(BIOS) -cdrom $< -m 256M $(QEMU)
 	@tail -n 35 qemu.log
 	@printf "\n\r"
@@ -170,7 +197,7 @@ iso: build/uefi.iso
 .ONESHELL:
 clean:
 	@for file in $(wildcard build/**/*.o) $(wildcard build/*.img); do
-		printf "  $(RED)%-7s$(NC)  $(BOLD)%s$(NC)\n" "RM" "$$file"; \
+		printf "  $(RED)%-10s$(NC)  $(BOLD)%s$(NC)\n" "RM" "$$file"; \
 		rm $$file; \
 	done
 
@@ -192,5 +219,5 @@ help:
 	$(call HELP, "build/uefi.img",  	"Creates example OS image")
 	$(call HELP, "build/uefi.iso",  	"Creates example OS ISO")
 	$(call HELP, "get_config",			"Gets Current config")
-	$(call HELP, "set_config",			"Change config with KERN=elf-kernel or BOOT=efi-bootloader or with at same time too")
+	$(call HELP, "set_config",			"Change config with KERN=elf-kernel BOOT=efi-bootloader IMG=[msutil,mount].img multiple or one at a time")
 

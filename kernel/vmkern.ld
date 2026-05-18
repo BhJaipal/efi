@@ -1,3 +1,5 @@
+/** SPDX-License-Identifier: GPL-3.0-or-later */
+/** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 KERNEL_PHYS_START = 16M;
 KERNEL_VIRT_ADDR  = 0xFFFFFFFF80000000;
 KERNEL_STACK_SIZE = 0x4000;

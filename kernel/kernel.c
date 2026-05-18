@@ -1,8 +1,12 @@
+/** SPDX-License-Identifier: GPL-3.0-or-later */
+/** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 #include "bootparam.h"
 #include <stdint.h>
 #include <port.h>
 #include <atkbd.h>
-#pragma description Nigga
+
+#define hide_copyright
+#undef hide_copyright
 
 #define _asm(x...) asm(#x)
 

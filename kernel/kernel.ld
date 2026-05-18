@@ -1,6 +1,6 @@
-/** The physical starting address of the kernel. */
+/** SPDX-License-Identifier: GPL-3.0-or-later */
+/** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 KERNEL_PHYS_START = 16M;
-/** The size of the kernel stack. */
 KERNEL_STACK_SIZE = 0x4000;
 
 ENTRY (_start)

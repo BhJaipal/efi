@@ -1,3 +1,9 @@
+/** SPDX-License-Identifier: GPL-3.0-or-later */
+/** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
+
+#define hide_copyright
+#undef hide_copyright
+
 #include <lib.h>
 
 
