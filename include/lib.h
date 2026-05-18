@@ -223,14 +223,14 @@ efi_status load_root_fs(efi_file_t **root_fs);
 
 /*!
  * @brief loads program header into memory
- * @kernel_img kernel file
- * @phdr program header pointer
+ * @param kernel_img kernel file
+ * @param phdr program header pointer
  */
 void load_segment(efi_file_t *kernel_img, Elf64_phdr_t *phdr);
 /*!
  * @root_file_system root FS
- * @kernel_image_filename kernel file name (ELF)
- * @elf_object elf parsed kernel header
+ * @param kernel_image_filename kernel file name (ELF)
+ * @param kentry kernel entry point
  */
 void load_kernel_image(
 	input efi_file_t* root_file_system,
