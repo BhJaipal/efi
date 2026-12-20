@@ -7,3 +7,5 @@ CompileFlags:
     - -I../include
     - -I../include/kernel
     - -funsigned-char
+    - -Wno-writable-strings
+    - -Wno-c++11-narrowing

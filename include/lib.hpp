@@ -3,20 +3,20 @@
 #ifndef LIB_H
 #define LIB_H
 
-#include "types.h"
+#include "types.hpp"
 #define hide_copyright
 #undef hide_copyright
 
-#include "api.h"
-#include "prot.h"
-#include "elf.h"
+#include "api.hpp"
+#include "prot.hpp"
+#include "elf.hpp"
 
 #ifndef va_list
 typedef __builtin_va_list va_list;
-# define va_start(v,l)  __builtin_va_start(v,l)
-# define va_end(v)      __builtin_va_end(v)
-# define va_arg(v,l)    __builtin_va_arg(v,l)
-# define va_copy(d,s)   __builtin_va_copy(d,s)
+#define va_start(v, l) __builtin_va_start(v, l)
+#define va_end(v) __builtin_va_end(v)
+#define va_arg(v, l) __builtin_va_arg(v, l)
+#define va_copy(d, s) __builtin_va_copy(d, s)
 typedef struct __va_list_tag __va_list_tag;
 #endif // !va_list
 
@@ -24,51 +24,52 @@ typedef struct __attribute__((packed)) gdt_entry_t gdt_entry_t;
 
 /// priviledge and access
 struct gdt_access_t {
-	/// must be 0, cpu set it to 1
-	uint8_t cpu_set       : 1;
-	uint8_t read_write    : 1;
-	/// conforming code and direction data (1 means data adds to lower like stack, 0 normal)
-	uint8_t conform_direct: 1;
-	uint8_t executable    : 1;
-	/// 1 for code and data
-	uint8_t descriptor    : 1;
-	/// kernel 0, userland 3
-	uint8_t priviledge    : 2;
-	/// 1 always
-	uint8_t present       : 1;
+    /// must be 0, cpu set it to 1
+    uint8_t cpu_set : 1;
+    uint8_t read_write : 1;
+    /// conforming code and direction data (1 means data adds to lower like stack, 0 normal)
+    uint8_t conform_direct : 1;
+    uint8_t executable : 1;
+    /// 1 for code and data
+    uint8_t descriptor : 1;
+    /// kernel 0, userland 3
+    uint8_t priviledge : 2;
+    /// 1 always
+    uint8_t present : 1;
 };
 /// bit mode and paging size
 struct gdt_granuality {
-	/// must be ffff if its not null entry
-	uint8_t limit_high    : 4;
-	/// 0 as its ignored for segments
-	uint8_t __pad_avl     : 1;
-	/// 64-bit long mode, set protected_mode 0
-	uint8_t long_mode     : 1;
-	/// 0 16-bit real mode, 1 32-bit protected mode
-	uint8_t protected_mode: 1;
-	/// paging size, 1= 4KB, 0 = 1KB
-	uint8_t page_size     : 1;
+    /// must be ffff if its not null entry
+    uint8_t limit_high : 4;
+    /// 0 as its ignored for segments
+    uint8_t __pad_avl : 1;
+    /// 64-bit long mode, set protected_mode 0
+    uint8_t long_mode : 1;
+    /// 0 16-bit real mode, 1 32-bit protected mode
+    uint8_t protected_mode : 1;
+    /// paging size, 1= 4KB, 0 = 1KB
+    uint8_t page_size : 1;
 };
 
 /// GDT Entries struct
-struct  gdt_entry_t {
-	/// must be ffff if its not null entry
-	uint16_t limit_low;
-	/// must be 0
-	uint16_t base_low;
-	/// must be 0
-	uint8_t base_middle;
+struct gdt_entry_t {
+    /// must be ffff if its not null entry
+    uint16_t limit_low;
+    /// must be 0
+    uint16_t base_low;
+    /// must be 0
+    uint8_t base_middle;
 
-	struct gdt_access_t access;
-	/// new bit mode & paging update
-	struct gdt_granuality granuality;
-	/// must be 0
-	uint8_t  base_high;
+    struct gdt_access_t access;
+    /// new bit mode & paging update
+    struct gdt_granuality granuality;
+    /// must be 0
+    uint8_t base_high;
 };
 
-#define GDT_NULL (gdt_entry_t){0x0000000000000000}
-#define GDT_PARSE(uint64_hex_value) {                         \
+#define GDT_NULL (gdt_entry_t){ 0x0000000000000000 }
+#define GDT_PARSE(uint64_hex_value) \
+    {                         \
 		.limit_low  = (uint64_hex_value)          & (0xffff), \
 		.base_low   = (uint64_hex_value >> (2*8)) & (0xffff), \
 		.base_middle= (uint64_hex_value >> (4*8)) & (0xff),   \
@@ -92,22 +93,24 @@ struct  gdt_entry_t {
 	}
 
 typedef struct {
-	efi_system_table_t      *sys;
-	efi_boot_services_t     *boot;
-	efi_runtime_services_t  *runtime;
-	efi_guid_t              efi_global_variable;
-	uint64_t                efi_debug;
+    efi_system_table_t *sys;
+    efi_boot_services_t *boot;
+    efi_runtime_services_t *runtime;
+    efi_guid_t efi_global_variable;
+    uint64_t efi_debug;
 } global_t;
 
 extern global_t global;
 
+extern "C" {
 /*!
  * @brief Initializes global variables
  *
  * @param ImageHandle uefi image handle
  * @param SystemTable uefi system table
  */
-extern void initialize_lib(efi_handle_t ImageHandle, efi_system_table_t *SystemTable);
+extern void initialize_lib(
+    efi_handle_t ImageHandle, efi_system_table_t *SystemTable);
 
 /*!
  * @brief prints values to stdout
@@ -123,14 +126,16 @@ extern uint64_t printf(ustr_t fmt, ...);
  * @param fmt format string, supports %s, %ls, %d, %p, %ld
  * @return returns printed value length
 */
-extern uint64_t vprintf(ustr_t fmt, va_list args, simple_text_output_interface_t *out);
+extern uint64_t vprintf(
+    ustr_t fmt, va_list args, simple_text_output_interface_t *out);
 /*!
  * @brief format variadic value and prints values to given output device with long char/ short
  *
  * @param fmt format string, supports %s, %ls, %d, %p, %ld
  * @return returns printed value length
 */
-extern uint64_t vwprintf(wustr_t fmt, va_list args, simple_text_output_interface_t *out);
+extern uint64_t vwprintf(
+    wustr_t fmt, va_list args, simple_text_output_interface_t *out);
 
 /*!
  * @brief prints values to stdout with long char/ short
@@ -191,10 +196,10 @@ void *memcpy(void *dest, const void *src, uint64_t n);
 int memcmp(const void *dest, const void *src, uint64_t n);
 
 #define ON_ERR(status, body, ...)       \
-	if (status < 0) {                   \
-		efi_error(status, __VA_ARGS__); \
-		body;                           \
-	}
+    if (status < 0) {                   \
+        efi_error(status, __VA_ARGS__); \
+        body;                           \
+    }
 
 efi_status get_protocol(efi_guid_t protocol, void output *protocol_handle);
 
@@ -232,11 +237,8 @@ void load_segment(efi_file_t *kernel_img, Elf64_phdr_t *phdr);
  * @param kernel_image_filename kernel file name (ELF)
  * @param kentry kernel entry point
  */
-void load_kernel_image(
-	input efi_file_t* root_file_system,
-	input wustr_t kernel_image_filename,
-	uint64_t *kentry
-);
+void load_kernel_image(input efi_file_t *root_file_system,
+    input wustr_t kernel_image_filename, uint64_t *kentry);
 
 /*!
  * gets memory map, size, key and descriptor size and version
@@ -257,5 +259,5 @@ extern void shutdown();
  * @param data
 */
 extern void exit(efi_status exit_status, sint64_t data_size, sint16_t *data);
-
+}
 #endif // !LIB_H

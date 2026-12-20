@@ -6,3 +6,5 @@ CompileFlags:
     - -nostdinc
     - -nostdinc++
     - -funsigned-char
+    - -Wno-writable-strings
+    - -Wno-c++11-narrowing

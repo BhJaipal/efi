@@ -8,12 +8,21 @@
 
 #include "kernel/stdint.h"
 
-#define STRUCT(NAME, ...)   \
-	typedef struct NAME __VA_ARGS__;
+#define STRUCT(NAME, ...) typedef struct NAME __VA_ARGS__;
 
+#define CALL_FN(name, params, ...)           \
+    efi_status name params                   \
+    {                                        \
+        return name##_fn(this, __VA_ARGS__); \
+    }
+#define CALL_FN_NO_ARGS(name)   \
+    efi_status name()           \
+    {                           \
+        return name##_fn(this); \
+    }
 
-typedef void* efi_handle_t;
-typedef void* efi_event_t;
+typedef void *efi_handle_t;
+typedef void *efi_event_t;
 /// stdcall result
 typedef sint64_t efi_status;
 /// EFI Logical Block Addressing
@@ -39,54 +48,53 @@ typedef uint64_t efi_tpl_t;
  *
  */
 typedef struct {
-	/// TimeLow
-    uint32_t  data1;
-	/// TimeMid
-    uint16_t  data2;
-	/// TimeHighAndVersion
-    uint16_t  data3;
-	/// | ClockSeqHighAndReserved | ClockSeqLow | Node  |
-	/// |--|--|--|
-	/// |        0                |   1         | 2..7 |
-    uint8_t   data4[8];
+    /// TimeLow
+    uint32_t data1;
+    /// TimeMid
+    uint16_t data2;
+    /// TimeHighAndVersion
+    uint16_t data3;
+    /// | ClockSeqHighAndReserved | ClockSeqLow | Node  |
+    /// |--|--|--|
+    /// |        0                |   1         | 2..7 |
+    uint8_t data4[8];
 } efi_guid_t;
 
 typedef struct {
-	uint16_t year;
-	uint8_t  month;
-	uint8_t  day;
-	uint8_t  hour;
-	uint8_t  minute;
-	uint8_t  second;
-	uint8_t  pad1;
-	/// 0 - 999,999,999
-	uint32_t nanosecond;
-	/// -1440 to 1440 or 2047
-	uint16_t timezone;
-	uint8_t  daylight;
-	uint8_t  pad2;
+    uint16_t year;
+    uint8_t month;
+    uint8_t day;
+    uint8_t hour;
+    uint8_t minute;
+    uint8_t second;
+    uint8_t pad1;
+    /// 0 - 999,999,999
+    uint32_t nanosecond;
+    /// -1440 to 1440 or 2047
+    uint16_t timezone;
+    uint8_t daylight;
+    uint8_t pad2;
 } efi_time_t;
 
-#define EFI_TIME_DAYLIGHT_ADJUST    0x01
-#define EFI_TIME_DAYLIGHT_IN        0x02
+#define EFI_TIME_DAYLIGHT_ADJUST 0x01
+#define EFI_TIME_DAYLIGHT_IN 0x02
 
-#define EFI_UNSPECIFIED_TIMEZONE    0x07FF
+#define EFI_UNSPECIFIED_TIMEZONE 0x07FF
 
 /// Format
 /// Byte.Byte.Byte.Byte
 typedef struct {
-	uint8_t addr[4];
+    uint8_t addr[4];
 } efi_ipv4_addr_t;
 
 /// Short:Short:Short:Short:Short:Short:Short:Short
 typedef struct {
-	uint16_t addr[8];
+    uint16_t addr[8];
 } efi_ipv6_addr_t;
 
 typedef struct {
-	uint8_t addr[32];
+    uint8_t addr[32];
 } efi_mac_addr_t;
-
 
 typedef struct {
     uint32_t received_queue_timeout_value;
@@ -101,7 +109,6 @@ typedef struct {
     bool disable_background_polling;
 } efi_managed_network_config_data_t;
 
-
 typedef uint64_t efi_physical_addr_t;
 typedef uint64_t efi_virtual_addr_t;
 
@@ -113,67 +120,64 @@ typedef enum {
 } efi_allocate_type_t;
 
 typedef enum {
-	EFI_RESERVED_MEMORY_TYPE,
-	EFI_LOADER_CODE,
-	EFI_LOADER_DATA,
-	EFI_BOOT_SERVICES_CODE,
-	EFI_BOOT_SERVICES_DATA,
-	EFI_RUNTIME_SERVICES_CODE,
-	EFI_RUNTIME_SERVICES_DATA,
-	EFI_CONVENTIONAL_MEMORY,
-	EFI_UNUSABLE_MEMORY,
-	EFI_ACPI_RECLAIM_MEMORY,
-	EFI_ACPI_MEMORY_NVS,
-	EFI_MEMORY_MAPPED_IO,
-	EFI_MEMORY_MAPPED_IO_PORT_SPACE,
-	EFI_PAL_CODE,
-	EFI_MAX_MEMORY_TYPE
+    EFI_RESERVED_MEMORY_TYPE,
+    EFI_LOADER_CODE,
+    EFI_LOADER_DATA,
+    EFI_BOOT_SERVICES_CODE,
+    EFI_BOOT_SERVICES_DATA,
+    EFI_RUNTIME_SERVICES_CODE,
+    EFI_RUNTIME_SERVICES_DATA,
+    EFI_CONVENTIONAL_MEMORY,
+    EFI_UNUSABLE_MEMORY,
+    EFI_ACPI_RECLAIM_MEMORY,
+    EFI_ACPI_MEMORY_NVS,
+    EFI_MEMORY_MAPPED_IO,
+    EFI_MEMORY_MAPPED_IO_PORT_SPACE,
+    EFI_PAL_CODE,
+    EFI_MAX_MEMORY_TYPE
 } efi_memory_type_t;
 
 // possible caching types for the memory range
-#define EFI_MEMORY_UC           0x0000000000000001
-#define EFI_MEMORY_WC           0x0000000000000002
-#define EFI_MEMORY_WT           0x0000000000000004
-#define EFI_MEMORY_WB           0x0000000000000008
-#define EFI_MEMORY_UCE          0x0000000000000010  
+#define EFI_MEMORY_UC 0x0000000000000001
+#define EFI_MEMORY_WC 0x0000000000000002
+#define EFI_MEMORY_WT 0x0000000000000004
+#define EFI_MEMORY_WB 0x0000000000000008
+#define EFI_MEMORY_UCE 0x0000000000000010
 
-// physical memory protection on range 
-#define EFI_MEMORY_WP           0x0000000000001000
-#define EFI_MEMORY_RP           0x0000000000002000
-#define EFI_MEMORY_XP           0x0000000000004000
+// physical memory protection on range
+#define EFI_MEMORY_WP 0x0000000000001000
+#define EFI_MEMORY_RP 0x0000000000002000
+#define EFI_MEMORY_XP 0x0000000000004000
 
 // range requires a runtime mapping
-#define EFI_MEMORY_RUNTIME      0x8000000000000000
+#define EFI_MEMORY_RUNTIME 0x8000000000000000
 //
 // International Language
 //
 typedef struct {
-    uint32_t            type;
-    uint32_t            pad;
+    uint32_t type;
+    uint32_t pad;
     efi_physical_addr_t physical_start;
-    efi_virtual_addr_t  virtual_start;
-    uint64_t            number_of_pages;
-    uint64_t            attribute;
+    efi_virtual_addr_t virtual_start;
+    uint64_t number_of_pages;
+    uint64_t attribute;
 } efi_memory_descriptor_t;
 
-typedef uint8_t   iso_639_2_t;
-#define ISO_639_2_ENTRY_SIZE    3
+typedef uint8_t iso_639_2_t;
+#define ISO_639_2_ENTRY_SIZE 3
 
-#define EFI_PAGE_SIZE   4096
-#define EFI_PAGE_MASK   0xFFF
-#define EFI_PAGE_SHIFT  12
+#define EFI_PAGE_SIZE 4096
+#define EFI_PAGE_MASK 0xFFF
+#define EFI_PAGE_SHIFT 12
 
-#define EFI_SIZE_TO_PAGES(a)  \
-    ( ((a) >> EFI_PAGE_SHIFT) + ((a) & EFI_PAGE_MASK ? 1 : 0) )
+#define EFI_SIZE_TO_PAGES(a) \
+    (((a) >> EFI_PAGE_SHIFT) + ((a) & EFI_PAGE_MASK ? 1 : 0))
 
-#define EFI_OS_INDICATIONS_BOOT_TO_FW_UI        0x0000000000000001
+#define EFI_OS_INDICATIONS_BOOT_TO_FW_UI 0x0000000000000001
 #define EFI_OS_INDICATIONS_TIMESTAMP_REVOCATION 0x0000000000000002
-#define EFI_OS_INDICATIONS_FILE_CAPSULE_DELIVERY_SUPPORTED \
-                                                0x0000000000000004
-#define EFI_OS_INDICATIONS_FMP_CAPSULE_SUPPORTED \
-                                                0x0000000000000008
-#define EFI_OS_INDICATIONS_CAPSULE_RESULT_VAR_SUPPORTED \
-                                                0x0000000000000010
+#define EFI_OS_INDICATIONS_FILE_CAPSULE_DELIVERY_SUPPORTED 0x0000000000000004
+#define EFI_OS_INDICATIONS_FMP_CAPSULE_SUPPORTED 0x0000000000000008
+#define EFI_OS_INDICATIONS_CAPSULE_RESULT_VAR_SUPPORTED 0x0000000000000010
 
 #define ALIGN(x) __attribute__((__aligned__(x)))
 
