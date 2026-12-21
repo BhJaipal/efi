@@ -1,6 +1,7 @@
 /** SPDX-License-Identifier: GPL-3.0-or-later */
 /** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 
+#include "types.hpp"
 #define hide_copyright
 #undef hide_copyright
 
@@ -25,19 +26,20 @@ void load_segment(efi_file_t *kernel_img, Elf64_phdr_t *phdr)
 
     efi_status status;
 
-    status = kernel_img->set_position(kernel_img, phdr->p_offset);
+    status = kernel_img->set_position(phdr->p_offset);
     ON_ERR(status, , "  Can't set position\r\n");
-    status = global.boot->memory.allocate_pages(ALLOCATE_ADDRESS,
-        EFI_LOADER_DATA, page_segment_count, &phdr->p_phy_addr);
+    status = global.boot->memory.allocate_pages(
+        efi_allocate_type_t::ALLOCATE_ADDRESS, efi_memory_type_t::LOADER_DATA,
+        page_segment_count, &phdr->p_phy_addr);
     ON_ERR(status, , "  Can't create memory page\r\n");
 
     if (phdr->p_filesz) {
         buffer_size = phdr->p_filesz;
         status = global.boot->memory.allocate_pool(
-            EFI_LOADER_CODE, buffer_size, &program_data);
+            efi_memory_type_t::LOADER_CODE, buffer_size, &program_data);
         ON_ERR(status, , "  Can't make memory pool\r\n");
 
-        status = kernel_img->read(kernel_img, &buffer_size, program_data);
+        status = kernel_img->read(&buffer_size, program_data);
         ON_ERR(status, , "  Can't read phdr data\r\n");
         status = global.boot->copy_mem(
             (void *)phdr->p_phy_addr, program_data, phdr->p_filesz);
@@ -58,9 +60,9 @@ void load_kernel_image(input efi_file_t *root_file_system,
     input wustr_t kernel_image_filename, uint64_t *kentry)
 {
     efi_file_t *kernel_img = nullptr;
-    if (EFI_ERROR(root_file_system->open(root_file_system, &kernel_img,
-            (wsstr_t)kernel_image_filename, EFI_FILE_MODE_READ,
-            EFI_FILE_READ_ONLY))) {
+    if (EFI_ERROR(
+            root_file_system->open(&kernel_img, (wsstr_t)kernel_image_filename,
+                EFI_FILE_MODE_READ, EFI_FILE_READ_ONLY))) {
         printf("Can't find kernel\r\n");
         return;
     } else {
@@ -69,7 +71,7 @@ void load_kernel_image(input efi_file_t *root_file_system,
 
     Elf64_hdr_t elf_object = { 0 };
     uint64_t size = 64;
-    kernel_img->read(kernel_img, &size, &elf_object);
+    kernel_img->read(&size, &elf_object);
 
     efi_status s = 0;
 
@@ -83,12 +85,13 @@ void load_kernel_image(input efi_file_t *root_file_system,
         return;
     }
 
-    kernel_img->set_position(kernel_img, elf_object.e_phoff);
+    kernel_img->set_position(elf_object.e_phoff);
 
     Elf64_phdr_t *phdr = nullptr;
     size = elf_object.e_phnum * elf_object.e_phentsize;
-    global.boot->memory.allocate_pool(EFI_LOADER_DATA, size, (void **)&phdr);
-    s = kernel_img->read(kernel_img, &size, phdr);
+    global.boot->memory.allocate_pool(
+        efi_memory_type_t::LOADER_DATA, size, (void **)&phdr);
+    s = kernel_img->read(&size, phdr);
     ON_ERR(s, return, "Can't load program r\r\n");
     printf("sizeof phdr: %ld = %d * %d\r\n", size, elf_object.e_phnum,
         elf_object.e_phentsize);
@@ -101,7 +104,7 @@ void load_kernel_image(input efi_file_t *root_file_system,
     }
     printf("Done all phdr\r\n");
     global.boot->memory.free_pool(phdr);
-    kernel_img->close(kernel_img);
+    kernel_img->close();
     printf("Kernel loaded\r\n");
     *kentry = elf_object.e_entry;
 }

@@ -9,11 +9,12 @@
 #define KERNEL_EXECUTABLE_PATH (wustr_t)u"\\kernel.elf"
 
 /*!
- * Entry point if bootloader
+ * Entry point of bootloader
  */
 efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table)
 {
-    system_table->cout->set_attribute(EFI_TEXT_ATTR(EFI_YELLOW, EFI_GREEN));
+    system_table->cout->set_attribute(
+        text_attr(console_color::YELLOW, console_color::GREEN));
     system_table->cout->clear_screen();
     initialize_lib(img_handle, system_table);
 
@@ -35,14 +36,15 @@ efi_status efi_main(efi_handle_t img_handle, efi_system_table_t *system_table)
         s = global.boot->locate_protocol(
             &gSerial, nullptr, (void **)&serial_proto);
         ON_ERR(s, , "Can't get serial protocol\r\n");
-        s = serial_proto->set_attributes(
-            serial_proto, 0, 0, 0, DEFAULT_PARITY, 0, DEFAULT_STOP_BITS);
+        s = serial_proto->set_attributes(serial_proto, 0, 0, 0,
+            efi_parity_type_t::DEFAULT_PARITY, 0,
+            efi_stop_bits_type_t::DEFAULT_STOP_BITS);
         ON_ERR(s, , "Can't set serial attr\r\n");
     }
 
     struct boot_params *boot_params = nullptr;
-    global.boot->memory.allocate_pool(
-        EFI_LOADER_DATA, sizeof(struct boot_params), (void **)&boot_params);
+    global.boot->memory.allocate_pool(efi_memory_type_t::LOADER_DATA,
+        sizeof(struct boot_params), (void **)&boot_params);
     global.boot->set_mem(boot_params, sizeof(struct boot_params), 0);
 
     efi_guid_t var_guid = EFI_GLOBAL_VARIABLE;

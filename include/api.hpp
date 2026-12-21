@@ -180,44 +180,44 @@ typedef enum {
 // Protocol handler options
 typedef enum { EFI_NATIVE_INTERFACE, EFI_PCODE_INTERFACE } efi_interface_type_t;
 
-typedef struct {
+struct efi_capsule_block_descriptor_t {
     uint64_t length;
     union {
         efi_physical_addr_t data_block;
         efi_physical_addr_t continuation_pointer;
     } group;
-} efi_capsule_block_descriptor_t;
+};
 
-typedef struct {
+struct efi_capsule_header_t {
     efi_guid_t capsule_guid;
     uint32_t header_size;
     uint32_t flags;
     uint32_t capsule_image_size;
-} efi_capsule_header_t;
+};
 
-typedef struct {
+struct efi_open_protocol_information_entry_t {
     efi_handle_t agent_handle;
     efi_handle_t controller_handle;
     uint32_t attributes;
     uint32_t open_count;
-} efi_open_protocol_information_entry_t;
+};
 
 // EFI Time
-typedef struct {
+struct efi_time_capabilities_t {
     uint32_t resolution; // 1e-6 parts per million
     uint32_t accuracy; // hertz
     bool sets_to_zero; // Set clears sub-second time
-} efi_time_capabilities_t;
+};
 
 // Standard EFI table header
 
-typedef struct {
+struct efi_table_header_t {
     uint64_t signature;
     uint32_t revision;
     uint32_t header_size;
     uint32_t CRC32;
     uint32_t reserved;
-} efi_table_header_t;
+};
 
 // EFI Runtime Serivces Table
 
@@ -495,10 +495,10 @@ struct efi_boot_services_t {
     { 0xb1b621d5, 0xf19c, 0x41a5, \
         { 0x83, 0x0b, 0xd9, 0x15, 0x2c, 0x69, 0xaa, 0xe0 } }
 
-typedef struct {
+struct efi_configuration_table_t {
     efi_guid_t vendor_guid;
     void *vendor_table;
-} efi_configuration_table_t;
+};
 
 #define EFI_SYSTEM_TABLE_SIGNATURE 0x5453595320494249
 #define EFI_SYSTEM_TABLE_REVISION              \

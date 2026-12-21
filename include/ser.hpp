@@ -16,16 +16,16 @@
 
 typedef struct efi_serial_io_protocol_t efi_serial_io_protocol_t;
 
-typedef enum {
+enum class efi_parity_type_t {
     DEFAULT_PARITY,
     NO_PARITY,
     EVEN_PARITY,
     ODD_PARITY,
     MARK_PARITY,
     SPACE_PARITY
-} efi_parity_type_t;
+};
 
-typedef enum {
+enum class efi_stop_bits_type_t {
     /// Default value
     DEFAULT_STOP_BITS,
     /// 1 stop bit
@@ -34,7 +34,7 @@ typedef enum {
     ONE_FIVE_STOP_BITS,
     /// 2 stop bits
     TWO_STOP_BITS
-} efi_stop_bits_type_t;
+};
 
 #define CLEAR_TO_SEND 0x0010 // RO
 #define DATA_SET_READY 0x0020 // RO

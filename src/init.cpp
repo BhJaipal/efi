@@ -1,6 +1,7 @@
 /** SPDX-License-Identifier: GPL-3.0-or-later */
 /** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 
+#include "types.hpp"
 #define hide_copyright
 #undef hide_copyright
 
@@ -64,8 +65,7 @@ efi_status find_video_mode(input efi_graphics_output_protocol_t *const protocol,
 
     uint64_t i = 0;
     for (i = 0; i < protocol->mode->max_mode; i++) {
-        status =
-            protocol->query_mode(protocol, i, &size_of_mode_info, &mode_info);
+        status = protocol->query_mode(i, &size_of_mode_info, &mode_info);
         if (EFI_ERROR(status)) {
             return status;
         }
@@ -94,7 +94,7 @@ efi_status set_graphics_mode(
         return status;
     }
 
-    protocol->set_mode(protocol, graphics_mode_num);
+    protocol->set_mode(graphics_mode_num);
     return status;
 }
 
@@ -140,7 +140,7 @@ void init_graphics(efi_handle_t img_handle, void *linux_kernel_screen_info)
     ON_ERR(s, , "can't connect GO proto to cout handle\r\n");
     if (graphics_out_proto) {
         s = set_graphics_mode(graphics_out_proto, 640 * 3, 480 * 3,
-            PIXEL_BGR_RESERVED_8BIT_PER_COLOR);
+            efi_graphics_pixel_format_t::PIXEL_BGR_RESERVED_8BIT_PER_COLOR);
 
         efi_graphics_output_mode_information_t *info =
             graphics_out_proto->mode->info;
@@ -157,7 +157,7 @@ void init_graphics(efi_handle_t img_handle, void *linux_kernel_screen_info)
             screen_info->lfb_linelength * screen_info->lfb_height;
         screen_info->orig_video_isVGA = VIDEO_TYPE_EFI;
 
-        if (info->pixel_format == PIXEL_BIT_MASK) {
+        if (info->pixel_format == efi_graphics_pixel_format_t::PIXEL_BIT_MASK) {
             find_bits(info->pixel_information.red_mask, &screen_info->red_size);
             find_bits(
                 info->pixel_information.blue_mask, &screen_info->blue_size);
@@ -193,8 +193,8 @@ void setup_kernel_paging()
 
     // Allocate a new writable PML4
     efi_physical_addr_t new_pml4_phys = 0;
-    global.boot->memory.allocate_pages(
-        ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &new_pml4_phys);
+    global.boot->memory.allocate_pages(efi_allocate_type_t::ALLOCATE_ANY_PAGES,
+        efi_memory_type_t::LOADER_DATA, 1, &new_pml4_phys);
     uint64_t *new_pml4 = (uint64_t *)new_pml4_phys;
 
     // Copy UEFI's entire PML4 into our new one
@@ -203,10 +203,10 @@ void setup_kernel_paging()
     // Allocate higher-half tables
     uint64_t *pdpt, *pd;
     efi_physical_addr_t pdpt_phys = 0, pd_phys = 0;
-    global.boot->memory.allocate_pages(
-        ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &pdpt_phys);
-    global.boot->memory.allocate_pages(
-        ALLOCATE_ANY_PAGES, EFI_LOADER_DATA, 1, &pd_phys);
+    global.boot->memory.allocate_pages(efi_allocate_type_t::ALLOCATE_ANY_PAGES,
+        efi_memory_type_t::LOADER_DATA, 1, &pdpt_phys);
+    global.boot->memory.allocate_pages(efi_allocate_type_t::ALLOCATE_ANY_PAGES,
+        efi_memory_type_t::LOADER_DATA, 1, &pd_phys);
     pdpt = (uint64_t *)pdpt_phys;
     pd = (uint64_t *)pd_phys;
     global.boot->set_mem(pdpt, 0x1000, 0);
@@ -234,7 +234,7 @@ efi_status init_mmap(struct boot_params *boot_params, uint64_t *memory_map_key)
     if (s & EFI_BUFFER_TOO_SMALL) {
         memory_map_size += (descriptor_size * 4);
         s = global.boot->memory.allocate_pool(
-            EFI_LOADER_DATA, memory_map_size, (void **)&mmap);
+            efi_memory_type_t::LOADER_DATA, memory_map_size, (void **)&mmap);
         ON_ERR(s, return s, "Failed to allocate memory map pool\r\n");
     } else {
         ON_ERR(s, return s, "Unexpected MMap probe status\r\n");

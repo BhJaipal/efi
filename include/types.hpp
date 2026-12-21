@@ -9,16 +9,35 @@
 #include "kernel/stdint.h"
 
 #define STRUCT(NAME, ...) typedef struct NAME __VA_ARGS__;
+#define DECL(pair) DECL_I pair
+#define DECL_I(type, name) type name
 
-#define CALL_FN(name, params, ...)           \
-    efi_status name params                   \
-    {                                        \
-        return name##_fn(this, __VA_ARGS__); \
+#define ARG(pair) ARG_I pair
+#define ARG_I(type, name) name
+
+#define MAP_1(m, a) m(a)
+#define MAP_2(m, a, b) m(a), m(b)
+#define MAP_3(m, a, b, c) m(a), m(b), m(c)
+#define MAP_4(m, a, b, c, d) m(a), m(b), m(c), m(d)
+#define MAP_5(m, a, b, c, d, e) m(a), m(b), m(c), m(d), m(e)
+#define MAP_6(m, a, b, c, d, e, f) m(a), m(b), m(c), m(d), m(e), m(f)
+
+#define MAP_SELECT(_0, _1, _2, _3, _4, _5, _6, NAME, ...) NAME
+#define MAP_LIST(m, ...)                                                  \
+    MAP_SELECT(0, __VA_ARGS__, MAP_6, MAP_5, MAP_4, MAP_3, MAP_2, MAP_1)( \
+        m, __VA_ARGS__)
+
+#define CALL_FN(name, self, ...)                                       \
+    efi_status (*name##_fn)(self * This, MAP_LIST(DECL, __VA_ARGS__)); \
+    efi_status name(MAP_LIST(DECL, __VA_ARGS__))                       \
+    {                                                                  \
+        return name##_fn(this, MAP_LIST(ARG, __VA_ARGS__));            \
     }
-#define CALL_FN_NO_ARGS(name)   \
-    efi_status name()           \
-    {                           \
-        return name##_fn(this); \
+#define CALL_FN_NO_ARGS(name, self)       \
+    efi_status (*name##_fn)(self * This); \
+    efi_status name()                     \
+    {                                     \
+        return name##_fn(this);           \
     }
 
 typedef void *efi_handle_t;
@@ -112,31 +131,38 @@ typedef struct {
 typedef uint64_t efi_physical_addr_t;
 typedef uint64_t efi_virtual_addr_t;
 
-typedef enum {
+enum class efi_allocate_type_t {
     ALLOCATE_ANY_PAGES,
     ALLOCATE_MAX_ADDRESS,
     ALLOCATE_ADDRESS,
     MAX_ALLOCATE_TYPE
-} efi_allocate_type_t;
+};
 
-typedef enum {
-    EFI_RESERVED_MEMORY_TYPE,
-    EFI_LOADER_CODE,
-    EFI_LOADER_DATA,
-    EFI_BOOT_SERVICES_CODE,
-    EFI_BOOT_SERVICES_DATA,
-    EFI_RUNTIME_SERVICES_CODE,
-    EFI_RUNTIME_SERVICES_DATA,
-    EFI_CONVENTIONAL_MEMORY,
-    EFI_UNUSABLE_MEMORY,
-    EFI_ACPI_RECLAIM_MEMORY,
-    EFI_ACPI_MEMORY_NVS,
-    EFI_MEMORY_MAPPED_IO,
-    EFI_MEMORY_MAPPED_IO_PORT_SPACE,
-    EFI_PAL_CODE,
-    EFI_MAX_MEMORY_TYPE
-} efi_memory_type_t;
+enum class efi_memory_type_t {
+    RESERVED_MEMORY_TYPE,
+    LOADER_CODE,
+    LOADER_DATA,
+    BOOT_SERVICES_CODE,
+    BOOT_SERVICES_DATA,
+    RUNTIME_SERVICES_CODE,
+    RUNTIME_SERVICES_DATA,
+    CONVENTIONAL_MEMORY,
+    UNUSABLE_MEMORY,
+    ACPI_RECLAIM_MEMORY,
+    ACPI_MEMORY_NVS,
+    MEMORY_MAPPED_IO,
+    MEMORY_MAPPED_IO_PORT_SPACE,
+    PAL_CODE,
+    MAX_MEMORY_TYPE
+};
 
+enum class caching_type_bits : uint64_t {
+    UC = 0x0000000000000001,
+    WC = 0x0000000000000002,
+    WT = 0x0000000000000004,
+    WB = 0x0000000000000008,
+    UCE = 0x0000000000000010
+};
 // possible caching types for the memory range
 #define EFI_MEMORY_UC 0x0000000000000001
 #define EFI_MEMORY_WC 0x0000000000000002
@@ -144,6 +170,11 @@ typedef enum {
 #define EFI_MEMORY_WB 0x0000000000000008
 #define EFI_MEMORY_UCE 0x0000000000000010
 
+enum class memory_protection_bits : uint64_t {
+    WRITE = 0x0000000000001000,
+    READ = 0x0000000000002000,
+    EXECUTE = 0x0000000000008000
+};
 // physical memory protection on range
 #define EFI_MEMORY_WP 0x0000000000001000
 #define EFI_MEMORY_RP 0x0000000000002000
@@ -173,11 +204,57 @@ typedef uint8_t iso_639_2_t;
 #define EFI_SIZE_TO_PAGES(a) \
     (((a) >> EFI_PAGE_SHIFT) + ((a) & EFI_PAGE_MASK ? 1 : 0))
 
-#define EFI_OS_INDICATIONS_BOOT_TO_FW_UI 0x0000000000000001
-#define EFI_OS_INDICATIONS_TIMESTAMP_REVOCATION 0x0000000000000002
-#define EFI_OS_INDICATIONS_FILE_CAPSULE_DELIVERY_SUPPORTED 0x0000000000000004
-#define EFI_OS_INDICATIONS_FMP_CAPSULE_SUPPORTED 0x0000000000000008
-#define EFI_OS_INDICATIONS_CAPSULE_RESULT_VAR_SUPPORTED 0x0000000000000010
+template <class T> struct Flags {
+    uint64_t value = 0;
+
+    constexpr Flags() = default;
+    constexpr Flags(T flag)
+        : value(static_cast<uint64_t>(flag))
+    {
+    }
+
+    explicit constexpr operator uint64_t() const
+    {
+        return value;
+    }
+
+    constexpr Flags &operator|=(T flag)
+    {
+        value |= static_cast<uint64_t>(flag);
+        return *this;
+    }
+
+    constexpr Flags &operator&=(T flag)
+    {
+        value &= static_cast<uint64_t>(flag);
+        return *this;
+    }
+
+    constexpr Flags operator|(T flag) const
+    {
+        return Flags(value | static_cast<uint64_t>(flag), Raw{});
+    }
+
+    constexpr Flags operator&(T flag) const
+    {
+        return Flags(value & static_cast<uint64_t>(flag), Raw{});
+    }
+
+    struct Raw {};
+    constexpr Flags(uint64_t bits, Raw)
+        : value(bits)
+    {
+    }
+};
+
+enum class os_indications_bits : uint64_t {
+    boot_to_fw_ui = 0x0000000000000001,
+    timestamp_revocation = 0x0000000000000002,
+    file_capsule_delivery_supported = 0x0000000000000004,
+    fmp_capsule_supported = 0x0000000000000008,
+    capsule_result_var_supported = 0x0000000000000010
+};
+using os_indications = Flags<os_indications_bits>;
 
 #define ALIGN(x) __attribute__((__aligned__(x)))
 

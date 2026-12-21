@@ -106,11 +106,12 @@ uint64_t vprintf(ustr_t str, va_list args, simple_text_output_interface_t *out)
             n++;
             res_len++;
             break;
-        case 'c':
+        case 'c': {
             res_len++;
             short str__c[2] = { (char)va_arg(args, int), 0 };
             out->output_string(str__c);
             break;
+        }
         default:
             out->output_string((wsstr_t)u"%");
             res_len++;
@@ -179,11 +180,12 @@ uint64_t vwprintf(
         case 'f':
             res_len += print_double(va_arg(args, double), 7, out);
             break;
-        case 'c':
+        case 'c': {
             res_len++;
             short str__c[2] = { (char)va_arg(args, int), 0 };
             out->output_string((str__c));
             break;
+        }
         case '%':
             out->output_string((short *)u"%");
             res_len++;

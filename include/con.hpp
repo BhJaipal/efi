@@ -13,35 +13,29 @@
         { 0x8e, 0x39, 0x0, 0xa0, 0xc9, 0x69, 0x72, 0x3b } }
 #define SIMPLE_TEXT_OUTPUT_PROTOCOL EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID
 
-#define EFI_BLACK 0x00
-#define EFI_BLUE 0x01
-#define EFI_GREEN 0x02
-#define EFI_CYAN (EFI_BLUE | EFI_GREEN)
-#define EFI_RED 0x04
-#define EFI_MAGENTA (EFI_BLUE | EFI_RED)
-#define EFI_BROWN (EFI_GREEN | EFI_RED)
-#define EFI_LIGHTGRAY (EFI_BLUE | EFI_GREEN | EFI_RED)
-#define EFI_BRIGHT 0x08
-#define EFI_DARKGRAY (EFI_BRIGHT)
-#define EFI_LIGHTBLUE (EFI_BLUE | EFI_BRIGHT)
-#define EFI_LIGHTGREEN (EFI_GREEN | EFI_BRIGHT)
-#define EFI_LIGHTCYAN (EFI_CYAN | EFI_BRIGHT)
-#define EFI_LIGHTRED (EFI_RED | EFI_BRIGHT)
-#define EFI_LIGHTMAGENTA (EFI_MAGENTA | EFI_BRIGHT)
-#define EFI_YELLOW (EFI_BROWN | EFI_BRIGHT)
-#define EFI_WHITE (EFI_BLUE | EFI_GREEN | EFI_RED | EFI_BRIGHT)
-
-#define EFI_TEXT_ATTR(f, b) ((f) | ((b) << 4))
-
-#define EFI_BACKGROUND_BLACK 0x00
-#define EFI_BACKGROUND_BLUE 0x10
-#define EFI_BACKGROUND_GREEN 0x20
-#define EFI_BACKGROUND_CYAN (EFI_BACKGROUND_BLUE | EFI_BACKGROUND_GREEN)
-#define EFI_BACKGROUND_RED 0x40
-#define EFI_BACKGROUND_MAGENTA (EFI_BACKGROUND_BLUE | EFI_BACKGROUND_RED)
-#define EFI_BACKGROUND_BROWN (EFI_BACKGROUND_GREEN | EFI_BACKGROUND_RED)
-#define EFI_BACKGROUND_LIGHTGRAY \
-    (EFI_BACKGROUND_BLUE | EFI_BACKGROUND_GREEN | EFI_BACKGROUND_RED)
+enum class console_color {
+    BLACK = 0x00,
+    BLUE = 0x01,
+    GREEN = 0x02,
+    CYAN = (BLUE | GREEN),
+    RED = 0x04,
+    MAGENTA = (BLUE | RED),
+    BROWN = (GREEN | RED),
+    LIGHTGRAY = (BLUE | GREEN | RED),
+    BRIGHT = 0x08,
+    DARKGRAY = (BRIGHT),
+    LIGHTBLUE = (BLUE | BRIGHT),
+    LIGHTGREEN = (GREEN | BRIGHT),
+    LIGHTCYAN = (CYAN | BRIGHT),
+    LIGHTRED = (RED | BRIGHT),
+    LIGHTMAGENTA = (MAGENTA | BRIGHT),
+    YELLOW = (BROWN | BRIGHT),
+    WHITE = (BLUE | GREEN | RED | BRIGHT),
+};
+constexpr uint8_t text_attr(console_color fg, console_color bg)
+{
+    return static_cast<uint8_t>(fg) | (static_cast<uint8_t>(bg) << 4);
+}
 
 STRUCT(simple_text_output_mode_t, simple_text_output_mode_t);
 
@@ -62,134 +56,64 @@ STRUCT(simple_text_output_interface_t, simple_text_output_interface_t,
 struct simple_text_output_interface_t {
     /**
 	 * @brief reset stdout/err
-	 * @param This
 	 * @param extended_verification should do extended verification or not
 	 */
-    efi_status (*reset_fn)(input struct simple_text_output_interface_t *This,
-        input bool extended_verification);
+    CALL_FN(reset, simple_text_output_interface_t,
+        (input bool, extended_verification));
 
     /**
 	 * Prints string
-	 * @param This
 	 * @param string
 	 */
-    efi_status (*output_string_fn)(
-        input struct simple_text_output_interface_t *This,
-        input sint16_t *string);
+    CALL_FN(output_string, simple_text_output_interface_t,
+        (input sint16_t *, string));
 
     /**
 	 * Check if console supports this string
-	 * @param This
 	 * @param string
 	 */
-    efi_status (*test_string_fn)(
-        input struct simple_text_output_interface_t *This,
-        input sint16_t *string);
+    CALL_FN(test_string, simple_text_output_interface_t,
+        (input sint16_t *, string));
 
     /**
 	 * Gets console information for a specific mode
-	 * @param This
 	 * @param[in]  mode_number
 	 * @param[out] columns
 	 * @param[out] rows
 	 */
-    efi_status (*query_mode_fn)(
-        input struct simple_text_output_interface_t *This,
-        input uint64_t mode_number, output uint64_t *columns,
-        output uint64_t *rows);
+    CALL_FN(query_mode, simple_text_output_interface_t,
+        (input uint64_t, mode_number), (output uint64_t *, columns),
+        (output uint64_t *, rows));
 
     /**
-	 * @param This
 	 * @param mode_number
 	 */
-    efi_status (*set_mode_fn)(input struct simple_text_output_interface_t *This,
-        input uint64_t mode_number);
+    CALL_FN(set_mode, simple_text_output_interface_t,
+        (input uint64_t, mode_number));
 
     /**
-	 * @param This
 	 * @param attribute attributes like foreground and background color
 	 */
-    efi_status (*set_attribute_fn)(
-        input struct simple_text_output_interface_t *This,
-        input uint64_t attribute);
+    CALL_FN(set_attribute, simple_text_output_interface_t,
+        (input uint64_t, attribute));
 
-    /*
-	 * @param This
-	 */
-    efi_status (*clear_screen_fn)(
-        input struct simple_text_output_interface_t *This);
+    CALL_FN_NO_ARGS(clear_screen, simple_text_output_interface_t);
 
     /**
-	 * @param This
 	 * @param column
 	 * @param row
 	 */
-    efi_status (*set_cursor_position_fn)(
-        input struct simple_text_output_interface_t *This,
-        input uint64_t column, input uint64_t row);
+    CALL_FN(set_cursor_position, simple_text_output_interface_t,
+        (input uint64_t, column), (input uint64_t, row));
 
     /**
-	 * @param This
 	 * @param enable
 	 */
-    efi_status (*enable_cursor_fn)(
-        input struct simple_text_output_interface_t *This, input bool enable);
+    CALL_FN(enable_cursor, simple_text_output_interface_t, //
+        (input bool, enable));
 
     /** Current console output mode info */
     simple_text_output_mode_t *mode;
-
-    /**
-	 * @brief reset stdout/err
-	 * @param extended_verification should do extended verification or not
-	 */
-    CALL_FN(reset, (input bool extended_verification), extended_verification);
-
-    /**
-	 * Prints string
-	 * @param string
-	 */
-    CALL_FN(output_string, (input sint16_t * string), string);
-
-    /**
-	 * Check if console supports this string
-	 * @param string
-	 */
-    CALL_FN(test_string, (input sint16_t * string), string);
-
-    /**
-	 * Gets console information for a specific mode
-	 * @param[in]  mode_number
-	 * @param[out] columns
-	 * @param[out] rows
-	 */
-    CALL_FN(query_mode,
-        (input uint64_t mode_number, output uint64_t *columns,
-            output uint64_t *rows),
-        mode_number, columns, rows);
-
-    /**
-	 * @param mode_number
-	 */
-    CALL_FN(set_mode, (input uint64_t mode_number), mode_number);
-
-    /**
-	 * @param attribute attributes like foreground and background color
-	 */
-    CALL_FN(set_attribute, (input uint64_t attribute), attribute);
-
-    CALL_FN_NO_ARGS(clear_screen);
-
-    /**
-	 * @param column
-	 * @param row
-	 */
-    CALL_FN(set_cursor_position, (input uint64_t column, input uint64_t row),
-        column, row);
-
-    /**
-	 * @param enable
-	 */
-    CALL_FN(enable_cursor, (input bool enable), enable);
 };
 
 // Define's for required EFI Unicode Box Draw character
@@ -309,39 +233,24 @@ struct efi_input_key_t {
 #define SCAN_ESC 0x0017
 
 /** UEFI console input */
-typedef struct simple_input_interface_t {
+struct simple_input_interface_t {
     /**
 	 *  @brief Resets keyboard
-	 *  @param This self pointer
 	 *  @param extended_verification should do extended verification or not
 	*/
-    efi_status (*reset_fn)(input struct simple_input_interface_t *This,
-        input bool extended_verification);
+    CALL_FN(reset, simple_input_interface_t, //
+        (input bool, extended_verification));
 
     /**
 	 *  @brief reads keyboard input
-	 *  @param This self pointer
 	 *  @param[out] key read key
 	*/
-    efi_status (*read_key_stroke_fn)(
-        input struct simple_input_interface_t *This,
-        output efi_input_key_t *key);
+    CALL_FN(read_key_stroke_fn, simple_input_interface_t,
+        (output efi_input_key_t *, key));
 
     /** @brief Wait for key press or input */
     efi_event_t wait_for_key;
-
-    /**
-	 *  @brief Resets keyboard
-	 *  @param extended_verification should do extended verification or not
-	*/
-    CALL_FN(reset, (input bool extended_verification), extended_verification);
-
-    /**
-	 *  @brief reads keyboard input
-	 *  @param[out] key read key
-	*/
-    CALL_FN(read_key_stroke, (output efi_input_key_t * key), key);
-} simple_input_interface_t;
+};
 
 typedef simple_input_interface_t efi_simple_text_in_protocol_t;
 
