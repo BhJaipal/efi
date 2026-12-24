@@ -1,6 +1,7 @@
 /** SPDX-License-Identifier: GPL-3.0-or-later */
 /** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 
+#include "types.hpp"
 #define hide_copyright
 #undef hide_copyright
 
@@ -10,21 +11,20 @@
 #include <ser.hpp>
 #include <elf.hpp>
 
-using namespace efi::types;
-#define KERNEL_EXECUTABLE_PATH (efi::types::wustr)u"\\kernel.elf"
+#define KERNEL_EXECUTABLE_PATH (wustr)u"\\kernel.elf"
 
 /*!
  * Entry point if bootloader
  */
-extern "C" efi::status efi_main(
-    efi::handle img_handle, efi::system_table *system_table)
+extern "C" status_t efi_main(
+    handle_t img_handle, efi::system_table *system_table)
 {
     system_table->cout->set_attribute(
         text_attr(efi::console_color::YELLOW, efi::console_color::GREEN));
     system_table->cout->clear_screen();
     initialize_lib(img_handle, system_table);
 
-    efi::status s;
+    status_t s;
 
     efi::file *root_fs = nullptr;
     s = load_root_fs(&root_fs);
@@ -37,7 +37,7 @@ extern "C" efi::status efi_main(
     load_kernel_image(root_fs, KERNEL_EXECUTABLE_PATH, &kentry);
 
     {
-        guid gSerial = SERIAL_IO_PROTOCOL_GUID;
+        guid_t gSerial = SERIAL_IO_PROTOCOL_GUID;
         efi::serial_io_protocol *serial_proto = nullptr;
         s = global.boot->locate_protocol(
             &gSerial, NULL, (void **)&serial_proto);
@@ -53,7 +53,7 @@ extern "C" efi::status efi_main(
         sizeof(struct boot_params), (void **)&boot_params);
     global.boot->set_mem(boot_params, sizeof(struct boot_params), 0);
 
-    efi::guid var_guid = GLOBAL_VARIABLE;
+    guid_t var_guid = GLOBAL_VARIABLE;
     void *data = NULL;
     u64 data_len = 0;
     global.runtime->variable.get_variable(

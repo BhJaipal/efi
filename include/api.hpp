@@ -12,8 +12,6 @@
 
 namespace efi
 {
-using namespace types;
-
 #define BAD_POINTER 0xFBFBFBFBFBFBFBFB
 #define MAX_ADDRESS 0xFFFFFFFFFFFFFFFF
 #define BREAKPOINT() \
@@ -22,20 +20,17 @@ using namespace types;
 
 #define MIN_ALIGNMENT_SIZE 4
 
-#define ALIGN_VARIABLE(value, adjustment)                               \
-    (efi::types::u64) adjustment = 0;                                   \
-    if ((efi::types::u64)value % MIN_ALIGNMENT_SIZE)                    \
-        (efi::types::u64)                                               \
-            adjustment = MIN_ALIGNMENT_SIZE -                           \
-                         ((efi::types::u64)value % MIN_ALIGNMENT_SIZE); \
-    value = (efi::types::u64)value + (efi::types::u64)adjustment
-
-struct system_table;
+#define ALIGN_VARIABLE(value, adjustment)                           \
+    (u64) adjustment = 0;                                           \
+    if ((u64)value % MIN_ALIGNMENT_SIZE)                            \
+        (u64) adjustment =                                          \
+            MIN_ALIGNMENT_SIZE - ((u64)value % MIN_ALIGNMENT_SIZE); \
+    value = (u64)value + (u64)adjustment
 
 // EFI Memory
 #undef NextMemoryDescriptor
 #define NextMemoryDescriptor(Ptr, Size) \
-    ((memory::descriptor *)(((efi::types::u8 *)Ptr) + Size))
+    ((memory::descriptor *)(((u8 *)Ptr) + Size))
 
 #define OPTIONAL_PTR 0x00000001
 #define INTERNAL_FNC 0x00000002 // Pointer to internal runtime fnc
@@ -70,10 +65,10 @@ struct system_table;
 #define EVENT_SIGNAL_MAX EVT_SIGNAL_MAX
 
 // Task priority level
-#define TPL_APPLICATION 4
-#define TPL_CALLBACK 8
-#define TPL_NOTIFY 16
-#define TPL_HIGH_LEVEL 31
+#define tpl_t_APPLICATION 4
+#define tpl_t_CALLBACK 8
+#define tpl_t_NOTIFY 16
+#define tpl_t_HIGH_LEVEL 31
 
 // EFI platform varibles
 #define GLOBAL_VARIABLE           \
@@ -149,11 +144,11 @@ struct system_table;
 
 // Image Entry prototype
 
-typedef status (*image_entry_point)(
-    input handle image_handle, input struct system_table *system_table);
+typedef status_t (*image_entry_point)(
+    input handle_t image_handle, input struct system_table *system_table);
 
 // event notify
-typedef void (*event_notify)(input types::event event, input void *context);
+typedef void (*event_notify)(input event_t event, input void *context);
 
 /// Options
 
@@ -175,15 +170,15 @@ struct capsule_block_descriptor {
 };
 
 struct capsule_header {
-    guid capsule_guid;
+    guid_t capsule_guid;
     u32 header_size;
     u32 flags;
     u32 capsule_image_size;
 };
 
 struct open_protocol_information_entry {
-    handle agent_handle;
-    handle controller_handle;
+    handle_t agent_handle;
+    handle_t controller_handle;
     u32 attributes;
     u32 open_count;
 };
@@ -216,56 +211,56 @@ struct runtime_services {
 
     // Time services
     struct {
-        status (*get_time)(output types::time *time,
+        status_t (*get_time)(output time_t *time,
             output time_capabilities *capabilities optional);
 
-        status (*set_time)(input types::time *time);
+        status_t (*set_time)(input time_t *time);
 
-        status (*get_wakeup_time)(output bool *enabled, output bool *pending,
-            output types::time *time);
+        status_t (*get_wakeup_time)(
+            output bool *enabled, output bool *pending, output time_t *time);
 
-        status (*set_wakeup_time)(
-            input bool enable, input types::time *time optional);
+        status_t (*set_wakeup_time)(
+            input bool enable, input time_t *time optional);
     } time;
 
     // Virtual memory services
-    status (*set_virtual_address_map)(input u64 memory_map_size,
+    status_t (*set_virtual_address_map)(input u64 memory_map_size,
         input u64 descriptor_size, input u32 descriptor_version,
         input memory::descriptor *virtual_map);
 
-    status (*convert_pointer)(
+    status_t (*convert_pointer)(
         input u64 debug_disposition, input output void **address);
 
     // Variable serviers
     struct {
-        status (*get_variable)(input s16 *variable_name,
-            input guid *vendor_guid, output u32 *attributes optional,
+        status_t (*get_variable)(input s16 *variable_name,
+            input guid_t *vendor_guid, output u32 *attributes optional,
             input output u64 *data_size, output void *data);
 
-        status (*get_next_variable_name)(input output u64 *variable_name_size,
-            input output s16 *variable_name, input output guid *vendor_guid);
+        status_t (*get_next_variable_name)(input output u64 *variable_name_size,
+            input output s16 *variable_name, input output guid_t *vendor_guid);
 
-        status (*set_variable)(input s16 *variable_name,
-            input guid *vendor_guid, input u32 attributes, input u64 data_size,
-            input void *data);
+        status_t (*set_variable)(input s16 *variable_name,
+            input guid_t *vendor_guid, input u32 attributes,
+            input u64 data_size, input void *data);
     } variable;
 
     // Misc
-    status (*get_next_high_monotonic_count)(output u32 *high_count);
+    status_t (*get_next_high_monotonic_count)(output u32 *high_count);
 
-    status (*reset_system)(input reset_type reset_type,
-        input status reset_status, input u64 data_size,
+    status_t (*reset_system)(input reset_type reset_type,
+        input status_t reset_status_t, input u64 data_size,
         input s16 *reset_data optional);
 
-    status (*update_capsule)(input capsule_header **capsule_header_array,
+    status_t (*update_capsule)(input capsule_header **capsule_header_array,
         input u64 capsule_count,
         input memory::physical_addr scatter_gather_list optional);
 
-    status (*query_capsule_capabilities)(
+    status_t (*query_capsule_capabilities)(
         input capsule_header **capsule_header_array, input u64 capsule_count,
         output u64 *maximum_capsule_size, output reset_type *reset_type);
 
-    status (*query_variable_info)(input u32 attributes,
+    status_t (*query_variable_info)(input u32 attributes,
         output u64 *maximum_variable_storage_size,
         output u64 *remaining_variable_storage_size,
         output u64 *maximum_variable_size);
@@ -281,156 +276,156 @@ struct boot_services {
     table_header header;
 
     // Task priority functions
-    tpl (*raise_tpl)(input tpl new_tpl);
-    void (*restore_tpl)(input tpl old_tpl);
+    tpl_t (*raise_tpl)(input tpl_t new_tpl);
+    void (*restore_tpl)(input tpl_t old_tpl);
 
     // Memory functions
     struct {
-        status (*allocate_pages)(input memory::allocate_type type,
+        status_t (*allocate_pages)(input memory::allocate_type type,
             input memory::type memory_type, input u64 no_pages,
             output memory::physical_addr *memory);
 
-        status (*free_pages)(
+        status_t (*free_pages)(
             input memory::physical_addr memory, input u64 no_pages);
 
-        status (*get_memory_map)(input output u64 *memory_map_size,
+        status_t (*get_memory_map)(input output u64 *memory_map_size,
             input output memory::descriptor *memory_map, output u64 *map_key,
             output u64 *descriptor_size, output u32 *descriptor_version);
 
-        status (*allocate_pool)(
+        status_t (*allocate_pool)(
             input memory::type pool_type, input u64 size, output void **buffer);
 
-        status (*free_pool)(input void *buffer);
+        status_t (*free_pool)(input void *buffer);
     } memory;
 
     // Event & timer functions
     struct {
-        status (*create_event)(input u32 type, input tpl notify_tpl,
+        status_t (*create_event)(input u32 type, input tpl_t notify_tpl,
             input event_notify notify_function, input void *notify_context,
-            output types::event *event);
+            output event_t *event);
 
-        status (*set_timer)(input types::event event, input timer_delay type,
+        status_t (*set_timer)(input event_t event, input timer_delay type,
             input u64 trigger_time);
 
-        status (*wait_for_event)(input u64 number_of_events,
-            input types::event *event, output u64 *index);
+        status_t (*wait_for_event)(input u64 number_of_events,
+            input event_t *event, output u64 *index);
 
-        status (*signal_event)(input types::event event);
-        status (*close_event)(input types::event event);
-        status (*check_event)(input types::event event);
+        status_t (*signal_event)(input event_t event);
+        status_t (*close_event)(input event_t event);
+        status_t (*check_event)(input event_t event);
     } event;
 
     // Protocol handler functions
     struct {
-        status (*install_protocol_interface)(input output handle *handle,
-            input guid *protocol, input interface_type interface_type,
+        status_t (*install_protocol_interface)(input output handle_t *handle,
+            input guid_t *protocol, input interface_type interface_type,
             input void *interface);
 
-        status (*reinstall_protocol_interface)(input handle handle,
-            input guid *protocol, input void *old_interface,
+        status_t (*reinstall_protocol_interface)(input handle_t handle,
+            input guid_t *protocol, input void *old_interface,
             input void *new_interface);
 
-        status (*uninstall_protocol_interface)(
-            input handle handle, input guid *protocol, input void *interface);
+        status_t (*uninstall_protocol_interface)(input handle_t handle,
+            input guid_t *protocol, input void *interface);
 
-        status (*handle_protocol)(
-            input handle handle, input guid *protocol, output void **interface);
+        status_t (*handle_protocol)(input handle_t handle,
+            input guid_t *protocol, output void **interface);
 
-        status (*pc_handle_protocol)(
-            input handle handle, input guid *protocol, output void **interface);
+        status_t (*pc_handle_protocol)(input handle_t handle,
+            input guid_t *protocol, output void **interface);
 
-        status (*register_protocol_notify)(input guid *protocol,
-            input types::event event, output void **registration);
+        status_t (*register_protocol_notify)(input guid_t *protocol,
+            input event_t event, output void **registration);
 
-        status (*locate_handle)(input locate_search_type search_type,
-            input guid *protocol optional, input void *search_key optional,
-            input output u64 *buffer_size, output handle *buffer);
+        status_t (*locate_handle)(input locate_search_type search_type,
+            input guid_t *protocol optional, input void *search_key optional,
+            input output u64 *buffer_size, output handle_t *buffer);
 
-        status (*locate_device_path)(input guid *protocol,
-            input output device_path **device_path, output handle *device);
+        status_t (*locate_device_path)(input guid_t *protocol,
+            input output device_path **device_path, output handle_t *device);
 
-        status (*install_configuration_table)(
-            input guid *guid, input void *table);
+        status_t (*install_configuration_table)(
+            input guid_t *guid, input void *table);
     } protocol_handle;
 
     // Image functions
     struct {
-        status (*load_image)(input bool boot_policy,
-            input handle parent_image_handle, input device_path *file_path,
+        status_t (*load_image)(input bool boot_policy,
+            input handle_t parent_image_handle, input device_path *file_path,
             input void *source_buffer optional, input u64 source_size,
-            output handle *image_handle);
+            output handle_t *image_handle);
 
-        status (*start_image)(input handle image_handle,
+        status_t (*start_image)(input handle_t image_handle,
             output u64 *exit_data_size, output s16 **exit_data optional);
 
-        status (*exit)(input handle image_handle, input status exit_status,
-            input u64 exit_data_size, input s16 *exit_data optional);
+        status_t (*exit)(input handle_t image_handle,
+            input status_t exit_status_t, input u64 exit_data_size,
+            input s16 *exit_data optional);
 
-        status (*unload_image)(input handle image_handle);
+        status_t (*unload_image)(input handle_t image_handle);
 
-        status (*exit_boot_services)(
-            input handle image_handle, input u64 map_key);
+        status_t (*exit_boot_services)(
+            input handle_t image_handle, input u64 map_key);
     } image;
 
     // Misc functions
-    status (*get_next_monotonic_count)(output u64 *count);
-    status (*stall)(input u64 microseconds);
-    status (*set_watchdog_timer)(input u64 timeout, input u64 watchdog_code,
+    status_t (*get_next_monotonic_count)(output u64 *count);
+    status_t (*stall)(input u64 microseconds);
+    status_t (*set_watchdog_timer)(input u64 timeout, input u64 watchdog_code,
         input u64 data_size, input s16 *watchdog_data optional);
 
     // DriverSupport Services
-    status (*connect_controller)(input handle controller_handle,
-        input handle *driver_image_handle optional,
+    status_t (*connect_controller)(input handle_t controller_handle,
+        input handle_t *driver_image_handle optional,
         input device_path *remaining_device_path optional,
         input bool recursive);
-    status (*disconnect_controller)(input handle controller_handle,
-        input handle driver_image_handle optional,
-        input handle child_handle optional);
+    status_t (*disconnect_controller)(input handle_t controller_handle,
+        input handle_t driver_image_handle optional,
+        input handle_t child_handle optional);
 
     // Open and Close Protocol Services
-    status (*open_protocol)(input types::handle handle, input guid *protocol,
-        output void **interface optional, input types::handle agent_handle,
-        input types::handle controller_handle, input u32 attributes);
+    status_t (*open_protocol)(input handle_t handle, input guid_t *protocol,
+        output void **interface optional, input handle_t agent_handle,
+        input handle_t controller_handle, input u32 attributes);
 
-    status (*close_protocol)(input handle handle, input guid *protocol,
-        input types::handle agent_handle,
-        input types::handle controller_handle);
+    status_t (*close_protocol)(input handle_t handle, input guid_t *protocol,
+        input handle_t agent_handle, input handle_t controller_handle);
 
-    status (*open_protocol_information)(input handle handle,
-        input guid *protocol,
+    status_t (*open_protocol_information)(input handle_t handle,
+        input guid_t *protocol,
         output open_protocol_information_entry **entry_buffer,
         output u64 *entry_count);
 
     // Library Services
-    status (*protocols_per_handle)(input handle handle,
-        output guid ***protocol_buffer, output u64 *protocol_buffer_count);
-    status (*locate_handle_buffer)(input locate_search_type searchType,
-        input guid *protocol optional, input void *search_key optional,
-        input output u64 *no_handles, output handle **buffer);
-    status (*locate_protocol)(input guid *protocol,
+    status_t (*protocols_per_handle)(input handle_t handle,
+        output guid_t ***protocol_buffer, output u64 *protocol_buffer_count);
+    status_t (*locate_handle_buffer)(input locate_search_type searchType,
+        input guid_t *protocol optional, input void *search_key optional,
+        input output u64 *no_handles, output handle_t **buffer);
+    status_t (*locate_protocol)(input guid_t *protocol,
         input void *registration optional, output void **interface);
 
-    status (*install_multiple_protocol_interfaces)(
-        input output handle *handle, ...);
+    status_t (*install_multiple_protocol_interfaces)(
+        input output handle_t *handle, ...);
 
-    status (*uninstall_multiple_protocol_interfaces)(
-        input output handle *handle, ...);
+    status_t (*uninstall_multiple_protocol_interfaces)(
+        input output handle_t *handle, ...);
 
     // 32-bit CRC Services
-    status (*calculate_crc32)(
+    status_t (*calculate_crc32)(
         input void *data, input u64 data_size, output u32 *crc32);
 
     // Misc Services
-    status (*copy_mem)(
+    status_t (*copy_mem)(
         input void *destination, input void *source, input u64 length);
-    status (*set_mem)(input void *buffer, input u64 size, input u8 value);
-    status (*create_event_ex)(input u32 type, input tpl notify_tpl,
+    status_t (*set_mem)(input void *buffer, input u64 size, input u8 value);
+    status_t (*create_event_ex)(input u32 type, input tpl_t notify_tpl,
         input event_notify notify_function optional,
         input const void *notify_context optional,
-        input const guid *event_group optional, output types::event *event);
+        input const guid_t *event_group optional, output event_t *event);
 };
 
-// EFI Configuration Table and GUID definitions
+// EFI Configuration Table and guid_t definitions
 
 #define MPS_TABLE_GUID            \
     { 0xeb9d2d2f, 0x2d88, 0x11d3, \
@@ -461,7 +456,7 @@ struct boot_services {
         { 0x83, 0x0b, 0xd9, 0x15, 0x2c, 0x69, 0xaa, 0xe0 } }
 
 struct configuration_table {
-    guid vendor_guid;
+    guid_t vendor_guid;
     void *vendor_table;
 };
 
@@ -476,13 +471,13 @@ struct system_table {
     u32 firmware_revision;
     u32 __padding;
 
-    handle console_in_handle;
+    handle_t console_in_handle;
     simple_input_interface *cin;
 
-    handle console_out_handle;
+    handle_t console_out_handle;
     simple_text_output_interface *cout;
 
-    handle standard_error_handle;
+    handle_t standard_error_handle;
     simple_text_output_interface *stderr;
 
     runtime_services *runtime_services;

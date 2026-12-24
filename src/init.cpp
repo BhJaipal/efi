@@ -15,11 +15,10 @@ global_t global = { 0, 0, 0, //
     0, 0, 0, 0, //
     0, 0, 0, 0, //
     0, 0, 0, 0 };
-using namespace efi::types;
 
 void efi_debug_variable()
 {
-    efi::status status;
+    status_t status;
     u32 attributes;
     u64 data_size;
     u64 new_efi_debug;
@@ -31,7 +30,7 @@ void efi_debug_variable()
         global.efi_debug = new_efi_debug;
     }
 }
-void initialize_lib(handle ImageHandle, efi::system_table *SystemTable)
+void initialize_lib(handle_t ImageHandle, efi::system_table *SystemTable)
 {
     global.sys = SystemTable;
     global.boot = SystemTable->boot_services;
@@ -48,20 +47,20 @@ void shutdown()
     __builtin_unreachable();
 }
 
-void exit(status exit_status, s64 data_size, s16 *data)
+void exit(status_t exit_status, s64 data_size, s16 *data)
 {
     global.runtime->reset_system(
         efi::reset_type::SHUTDOWN, exit_status, data_size, data);
     __builtin_unreachable();
 }
 
-status find_video_mode(input efi::graphics_output_protocol *const protocol,
+status_t find_video_mode(input efi::graphics_output_protocol *const protocol,
     input const u32 target_width, input const u32 target_height,
     input const efi::graphics_pixel_format target_pixel_format,
     output u64 *video_mode)
 {
     /** Program status. */
-    status status;
+    status_t status;
     /** The size of the video mode info struct. */
     u64 size_of_mode_info;
     /** The video mode info struct. */
@@ -84,11 +83,11 @@ status find_video_mode(input efi::graphics_output_protocol *const protocol,
 
     return EFI_UNSUPPORTED;
 }
-status set_graphics_mode(input efi::graphics_output_protocol *const protocol,
+status_t set_graphics_mode(input efi::graphics_output_protocol *const protocol,
     input const u32 target_width, input const u32 target_height,
     input const efi::graphics_pixel_format target_pixel_format)
 {
-    status status = 0;
+    status_t status = 0;
     u64 graphics_mode_num = 0;
 
     status = find_video_mode(protocol, target_width, target_height,
@@ -130,13 +129,13 @@ static void find_bits(u32 mask, u8 *pos_size)
     pos_size[0] = (u8)(hi - lo + 1);
 }
 
-void init_graphics(handle img_handle, void *linux_kernel_screen_info)
+void init_graphics(handle_t img_handle, void *linux_kernel_screen_info)
 {
     struct screen_info *screen_info =
         reinterpret_cast<struct screen_info *>(linux_kernel_screen_info);
     efi::graphics_output_protocol *graphics_out_proto = nullptr;
-    guid gra_out_guid = GRAPHICS_OUTPUT_PROTOCOL_GUID;
-    status s = 0;
+    guid_t gra_out_guid = GRAPHICS_OUTPUT_PROTOCOL_GUID;
+    status_t s = 0;
     s = global.boot->open_protocol(global.sys->console_out_handle,
         &gra_out_guid, (void **)&graphics_out_proto, img_handle, NULL,
         OPEN_PROTOCOL_BY_HANDLE_PROTOCOL);
@@ -228,13 +227,13 @@ void setup_kernel_paging()
     asm volatile("mov %0, %%cr3" ::"r"(new_pml4_phys) : "memory");
 }
 
-status init_mmap(struct boot_params *boot_params, u64 *memory_map_key)
+status_t init_mmap(struct boot_params *boot_params, u64 *memory_map_key)
 {
     efi::memory::descriptor *mmap = nullptr;
     u64 memory_map_size = 0;
     u64 descriptor_size = 0;
     u32 descriptor_version = 0;
-    status s = global.boot->memory.get_memory_map(
+    status_t s = global.boot->memory.get_memory_map(
         &memory_map_size, nullptr, memory_map_key, &descriptor_size, nullptr);
 
     if (s & EFI_BUFFER_TOO_SMALL) {
@@ -257,12 +256,11 @@ status init_mmap(struct boot_params *boot_params, u64 *memory_map_key)
     boot_params->efi_info.efi_memmap_hi = ((u64)mmap >> 32);
     return 0;
 }
-status load_root_fs(efi::file **root_fs)
+status_t load_root_fs(efi::file **root_fs)
 {
-    efi::guid gEfiSimpleFileSystemProtocolGuid =
-        SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
+    guid_t gEfiSimpleFileSystemProtocolGuid = SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
     efi::simple_file_system_protocol *fs_proto = nullptr;
-    status s = global.boot->locate_protocol(
+    status_t s = global.boot->locate_protocol(
         &gEfiSimpleFileSystemProtocolGuid, NULL, (void **)&fs_proto);
 
     if (EFI_ERROR(s)) {

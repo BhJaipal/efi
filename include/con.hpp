@@ -34,20 +34,20 @@ enum class console_color {
     YELLOW = (BROWN | BRIGHT),
     WHITE = (BLUE | GREEN | RED | BRIGHT),
 };
-constexpr types::u8 text_attr(console_color fg, console_color bg)
+constexpr u8 text_attr(console_color fg, console_color bg)
 {
-    return static_cast<types::u8>(fg) | (static_cast<types::u8>(bg) << 4);
+    return static_cast<u8>(fg) | (static_cast<u8>(bg) << 4);
 }
 
 STRUCT(simple_text_output_mode, simple_text_output_mode);
 
 struct simple_text_output_mode {
-    types::s32 max_mode;
+    s32 max_mode;
     // current settings
-    types::s32 mode;
-    types::s32 attribute;
-    types::s32 cursor_column;
-    types::s32 cursor_row;
+    s32 mode;
+    s32 attribute;
+    s32 cursor_column;
+    s32 cursor_row;
     bool cursor_visible;
 };
 
@@ -67,15 +67,13 @@ struct simple_text_output_interface {
 	 * Prints string
 	 * @param string
 	 */
-    CALL_FN(output_string, simple_text_output_interface,
-        (input types::s16 *, string));
+    CALL_FN(output_string, simple_text_output_interface, (input s16 *, string));
 
     /**
 	 * Check if console supports this string
 	 * @param string
 	 */
-    CALL_FN(test_string, simple_text_output_interface,
-        (input types::s16 *, string));
+    CALL_FN(test_string, simple_text_output_interface, (input s16 *, string));
 
     /**
 	 * Gets console information for a specific mode
@@ -83,21 +81,19 @@ struct simple_text_output_interface {
 	 * @param[out] columns
 	 * @param[out] rows
 	 */
-    CALL_FN(query_mode, simple_text_output_interface,
-        (input types::u64, mode_number), (output types::u64 *, columns),
-        (output efi::types::u64 *, rows));
+    CALL_FN(query_mode, simple_text_output_interface, (input u64, mode_number),
+        (output u64 *, columns), (output u64 *, rows));
 
     /**
 	 * @param mode_number
 	 */
-    CALL_FN(set_mode, simple_text_output_interface,
-        (input types::u64, mode_number));
+    CALL_FN(set_mode, simple_text_output_interface, (input u64, mode_number));
 
     /**
 	 * @param attribute attributes like foreground and background color
 	 */
-    CALL_FN(set_attribute, simple_text_output_interface,
-        (input types::u64, attribute));
+    CALL_FN(
+        set_attribute, simple_text_output_interface, (input u64, attribute));
 
     CALL_FN_NO_ARGS(clear_screen, simple_text_output_interface);
 
@@ -106,7 +102,7 @@ struct simple_text_output_interface {
 	 * @param row
 	 */
     CALL_FN(set_cursor_position, simple_text_output_interface,
-        (input types::u64, column), (input efi::types::u64, row));
+        (input u64, column), (input u64, row));
 
     /**
 	 * @param enable
@@ -193,8 +189,8 @@ struct simple_text_output_interface {
 #define SIMPLE_TEXT_INPUT_PROTOCOL EFI_SIMPLE_TEXT_INPUT_PROTOCOL_GUID
 
 struct efi_input_key {
-    types::u16 scan_code;
-    types::s16 unicode_char;
+    u16 scan_code;
+    s16 unicode_char;
 };
 
 // Baseline unicode control chars
@@ -249,7 +245,7 @@ struct simple_input_interface {
         (output efi_input_key *, key));
 
     /** @brief Wait for key press or input */
-    types::event wait_for_key;
+    event_t wait_for_key;
 };
 
 typedef simple_input_interface efi_simple_text_in_protocol;

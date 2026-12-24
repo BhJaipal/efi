@@ -1,16 +1,15 @@
 /** SPDX-License-Identifier: GPL-3.0-or-later */
 /** Copyright (c) 2026 BhJaipal <jaipalbhanwariya001@gmail.com> */
 
-#include "elf.hpp"
-#include "types.hpp"
 #define hide_copyright
 #undef hide_copyright
 
 #include <stdint.h>
 #include <err.hpp>
+#include "elf.hpp"
 #include <lib.hpp>
 using namespace efi;
-using namespace types;
+using namespace elf;
 void load_segment(file *kernel_img, Elf64_phdr *phdr)
 {
     void *program_data = NULL;
@@ -26,7 +25,7 @@ void load_segment(file *kernel_img, Elf64_phdr *phdr)
     printf("  phdr->p_align   = 0x%ld\r\n", phdr->p_align);
     printf("  pages requested = %ld\r\n", SIZE_TO_PAGES(phdr->p_memsz));
 
-    status status;
+    status_t status;
 
     status = kernel_img->set_position(phdr->p_offset);
     ON_ERR(status, , "  Can't set position\r\n");
@@ -76,7 +75,7 @@ void load_kernel_image(input file *root_file_system,
     u64 size = 64;
     kernel_img->read(&size, &elf_object);
 
-    status s = 0;
+    status_t s = 0;
 
     char elf_magic[] = Elf_Ident_Magic;
     if (!memcmp(elf_object.e_ident.ei_magic, elf_magic, 4) &&

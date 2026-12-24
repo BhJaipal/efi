@@ -7,7 +7,7 @@
 #undef hide_copyright
 
 #define EFIWARN(a) (a)
-#define EFI_ERROR(a) (((efi::types::s64)a) < 0)
+#define EFI_ERROR(a) (((s64)a) < 0)
 
 #define EFIERR(a) (0x8000000000000000 | a)
 #define EFI_ERROR_MASK 0x8000000000000000

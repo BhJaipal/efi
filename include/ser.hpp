@@ -49,27 +49,27 @@ enum class stop_bits_type {
 #define HARDWARE_FLOW_CONTROL_ENABLE 0x4000 // RW
 
 typedef struct {
-    efi::types::u32 control_mask;
+    u32 control_mask;
 
-    efi::types::u32 timeout;
-    efi::types::u64 baud_rate;
-    efi::types::u32 receive_fifo_depth;
-    efi::types::u32 data_bits;
-    efi::types::u32 parity;
-    efi::types::u32 stop_bits;
+    u32 timeout;
+    u64 baud_rate;
+    u32 receive_fifo_depth;
+    u32 data_bits;
+    u32 parity;
+    u32 stop_bits;
 } serial_io_mode;
 
 #define SERIAL_IO_INTERFACE_REVISION 0x00010000
 
 STRUCT(serial_io_protocol, efi_serial_io_protocol);
 struct serial_io_protocol {
-    efi::types::u32 revision;
+    u32 revision;
 
     /**
 	 * Reset serial io device
 	 * @param This
 	 */
-    efi::types::status (*reset)(input serial_io_protocol *This);
+    status_t (*reset)(input serial_io_protocol *This);
 
     /**
 	 * @param This
@@ -80,41 +80,40 @@ struct serial_io_protocol {
 	 * @param data_bits
 	 * @param stop_bits
 	 */
-    efi::types::status (*set_attributes)(input serial_io_protocol *This,
-        input efi::types::u64 baud_rate,
-        input efi::types::u32 receive_fifo_depth, input efi::types::u32 timeout,
-        input parity parity, input efi::types::u8 data_bits,
+    status_t (*set_attributes)(input serial_io_protocol *This,
+        input u64 baud_rate, input u32 receive_fifo_depth, input u32 timeout,
+        input parity parity, input u8 data_bits,
         input stop_bits_type stop_bits);
 
     /**
 	 * @param This
 	 * @param control
 	 */
-    efi::types::status (*set_control_bits)(
-        input serial_io_protocol *This, input efi::types::u32 control);
+    status_t (*set_control_bits)(
+        input serial_io_protocol *This, input u32 control);
 
     /**
 	 * @param This
 	 * @param control
 	 */
-    efi::types::status (*get_control_bits)(
-        input serial_io_protocol *This, output efi::types::u32 *control);
+    status_t (*get_control_bits)(
+        input serial_io_protocol *This, output u32 *control);
 
     /**
 	 * @param This
 	 * @param buffer_size data length
 	 * @param buffer data
 	 */
-    efi::types::status (*write)(input serial_io_protocol *This,
-        input output efi::types::u64 *buffer_size, input void *buffer);
+    status_t (*write)(input serial_io_protocol *This,
+        input output u64 *buffer_size, input void *buffer);
 
     /**
 	 * @param This
 	 * @param buffer_size data length
 	 * @param buffer data
 	 */
-    efi::types::status (*read)(input serial_io_protocol *This,
-        input output efi::types::u64 *buffer_size, output void *buffer);
+    status_t (*read)(input serial_io_protocol *This,
+        input output u64 *buffer_size, output void *buffer);
 
     serial_io_mode *Mode;
 };

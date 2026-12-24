@@ -8,9 +8,9 @@
 
 #define Elf_Ident_Magic { 0x7f, 'E', 'L', 'F' }
 
-namespace efi::types
-{
 #include "kernel/stdint.h"
+namespace elf
+{
 
 typedef enum : u8 {
     ELFCLASSNONE = 0x00,

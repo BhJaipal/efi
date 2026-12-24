@@ -6,8 +6,6 @@
 #define hide_copyright
 #undef hide_copyright
 
-namespace efi::types
-{
 #include "kernel/stdint.h"
 
 #define STRUCT(NAME, ...) typedef struct NAME __VA_ARGS__;
@@ -29,27 +27,27 @@ namespace efi::types
     MAP_SELECT(0, __VA_ARGS__, MAP_6, MAP_5, MAP_4, MAP_3, MAP_2, MAP_1)( \
         m, __VA_ARGS__)
 
-#define CALL_FN(name, self, ...)                                               \
-    efi::types::status (*name##_fn)(self * This, MAP_LIST(DECL, __VA_ARGS__)); \
-    efi::types::status name(MAP_LIST(DECL, __VA_ARGS__))                       \
-    {                                                                          \
-        return name##_fn(this, MAP_LIST(ARG, __VA_ARGS__));                    \
+#define CALL_FN(name, self, ...)                                     \
+    status_t (*name##_fn)(self * This, MAP_LIST(DECL, __VA_ARGS__)); \
+    status_t name(MAP_LIST(DECL, __VA_ARGS__))                       \
+    {                                                                \
+        return name##_fn(this, MAP_LIST(ARG, __VA_ARGS__));          \
     }
-#define CALL_FN_NO_ARGS(name, self)               \
-    efi::types::status (*name##_fn)(self * This); \
-    efi::types::status name()                     \
-    {                                             \
-        return name##_fn(this);                   \
+#define CALL_FN_NO_ARGS(name, self)     \
+    status_t (*name##_fn)(self * This); \
+    status_t name()                     \
+    {                                   \
+        return name##_fn(this);         \
     }
 
-typedef void *handle;
-typedef void *event;
+typedef void *handle_t;
+typedef void *event_t;
 
 /// stdcall result
-typedef s64 status;
+typedef s64 status_t;
 /// EFI Logical Block Addressing
-typedef u64 lba;
-typedef u64 tpl;
+typedef u64 lba_t;
+typedef u64 tpl_t;
 
 /// Argument's value passed to function
 #define input
@@ -71,32 +69,32 @@ typedef u64 tpl;
  */
 typedef struct {
     /// TimeLow
-    efi::types::u32 data1;
+    u32 data1;
     /// TimeMid
-    efi::types::u16 data2;
+    u16 data2;
     /// TimeHighAndVersion
-    efi::types::u16 data3;
+    u16 data3;
     /// | ClockSeqHighAndReserved | ClockSeqLow | Node  |
     /// |--|--|--|
     /// |        0                |   1         | 2..7 |
-    efi::types::u8 data4[8];
-} guid;
+    u8 data4[8];
+} guid_t;
 
 typedef struct {
-    efi::types::u16 year;
-    efi::types::u8 month;
-    efi::types::u8 day;
-    efi::types::u8 hour;
-    efi::types::u8 minute;
-    efi::types::u8 second;
-    efi::types::u8 pad1;
+    u16 year;
+    u8 month;
+    u8 day;
+    u8 hour;
+    u8 minute;
+    u8 second;
+    u8 pad1;
     /// 0 - 999,999,999
-    efi::types::u32 nanosecond;
+    u32 nanosecond;
     /// -1440 to 1440 or 2047
-    efi::types::u16 timezone;
-    efi::types::u8 daylight;
-    efi::types::u8 pad2;
-} time;
+    u16 timezone;
+    u8 daylight;
+    u8 pad2;
+} time_t;
 
 #define EFIIME_DAYLIGHT_ADJUST 0x01
 #define EFIIME_DAYLIGHT_IN 0x02
@@ -104,70 +102,69 @@ typedef struct {
 #define UNSPECIFIEDIMEZONE 0x07FF
 
 template <class T> struct Flags {
-    efi::types::u64 value = 0;
+    u64 value = 0;
 
     constexpr Flags() = default;
     constexpr Flags(T flag)
-        : value(static_cast<efi::types::u64>(flag))
+        : value(static_cast<u64>(flag))
     {
     }
 
-    explicit constexpr operator efi::types::u64() const
+    explicit constexpr operator u64() const
     {
         return value;
     }
 
     constexpr Flags &operator|=(T flag)
     {
-        value |= static_cast<efi::types::u64>(flag);
+        value |= static_cast<u64>(flag);
         return *this;
     }
 
     constexpr Flags &operator&=(T flag)
     {
-        value &= static_cast<efi::types::u64>(flag);
+        value &= static_cast<u64>(flag);
         return *this;
     }
 
     constexpr Flags operator|(T flag) const
     {
-        return Flags(value | static_cast<efi::types::u64>(flag), Raw{});
+        return Flags(value | static_cast<u64>(flag), Raw{});
     }
 
     constexpr Flags operator&(T flag) const
     {
-        return Flags(value & static_cast<efi::types::u64>(flag), Raw{});
+        return Flags(value & static_cast<u64>(flag), Raw{});
     }
 
     struct Raw {};
-    constexpr Flags(efi::types::u64 bits, Raw)
+    constexpr Flags(u64 bits, Raw)
         : value(bits)
     {
     }
 };
-}
 namespace efi::memory
 {
 
 /// Format
 /// Byte.Byte.Byte.Byte
 typedef struct {
-    efi::types::u8 addr[4];
+    u8 addr[4];
 } ipv4_addr;
 
 /// Short:Short:Short:Short:Short:Short:Short:Short
 typedef struct {
-    efi::types::u16 addr[8];
+    u16 addr[8];
 } ipv6_addr;
 
 typedef struct {
-    efi::types::u8 addr[32];
+    u8 addr[32];
 } mac_addr;
 
 typedef struct {
-    efi::types::u32 received_queueimeout_value;
-    efi::types::u32 transmit_queueimeout_value;
-    efi::types::u16 protocolype_filter;
+    u32 received_queueimeout_value;
+    u32 transmit_queueimeout_value;
+    u16 protocolype_filter;
     bool enable_unicast_receive;
     bool enable_multicast_receive;
     bool enable_broadcast_receive;
@@ -177,8 +174,8 @@ typedef struct {
     bool disable_background_polling;
 } managed_network_config_data;
 
-typedef efi::types::u64 physical_addr;
-typedef efi::types::u64 virtual_addr;
+typedef u64 physical_addr;
+typedef u64 virtual_addr;
 
 enum class allocate_type {
     ALLOCATE_ANY_PAGES,
@@ -205,7 +202,7 @@ enum class type {
     MAX_MEMORYYPE
 };
 
-enum class caching_type_bits : efi::types::u64 {
+enum class caching_type_bits : u64 {
     UC = 0x0000000000000001,
     WC = 0x0000000000000002,
     WT = 0x0000000000000004,
@@ -219,7 +216,7 @@ enum class caching_type_bits : efi::types::u64 {
 #define MEMORY_WB 0x0000000000000008
 #define MEMORY_UCE 0x0000000000000010
 
-enum class protection_bits : efi::types::u64 {
+enum class protection_bits : u64 {
     WRITE = 0x0000000000001000,
     READ = 0x0000000000002000,
     EXECUTE = 0x0000000000008000
@@ -235,15 +232,15 @@ enum class protection_bits : efi::types::u64 {
 // International Language
 //
 typedef struct {
-    efi::types::u32 type;
-    efi::types::u32 pad;
+    u32 type;
+    u32 pad;
     physical_addr physical_start;
     virtual_addr virtual_start;
-    efi::types::u64 number_of_pages;
-    efi::types::u64 attribute;
+    u64 number_of_pages;
+    u64 attribute;
 } descriptor;
 
-typedef efi::types::u8 iso_639_2_t;
+typedef u8 iso_639_2_t;
 #define ISO_639_2_ENTRY_SIZE 3
 
 #define PAGE_SIZE 4096
@@ -257,14 +254,14 @@ typedef efi::types::u8 iso_639_2_t;
 
 namespace efi
 {
-enum class os_indications_bits : types::u64 {
+enum class os_indications_bits : u64 {
     booto_fw_ui = 0x0000000000000001,
     timestamp_revocation = 0x0000000000000002,
     file_capsule_delivery_supported = 0x0000000000000004,
     fmp_capsule_supported = 0x0000000000000008,
     capsule_result_var_supported = 0x0000000000000010
 };
-using os_indications = types::Flags<os_indications_bits>;
+using os_indications = Flags<os_indications_bits>;
 }
 
 #endif // !TYPES_H

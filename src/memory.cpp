@@ -5,7 +5,6 @@
 #undef hide_copyright
 
 #include <lib.hpp>
-using namespace efi::types;
 
 void *memcpy(void *dest, const void *src, u64 n)
 {

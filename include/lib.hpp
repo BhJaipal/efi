@@ -25,46 +25,46 @@ typedef struct gdt_entry gdt_entry;
 /// priviledge and access
 struct gdt_access {
     /// must be 0, cpu set it to 1
-    efi::types::u8 cpu_set : 1;
-    efi::types::u8 read_write : 1;
+    u8 cpu_set : 1;
+    u8 read_write : 1;
     /// conforming code and direction data (1 means data adds to lower like stack, 0 normal)
-    efi::types::u8 conform_direct : 1;
-    efi::types::u8 executable : 1;
+    u8 conform_direct : 1;
+    u8 executable : 1;
     /// 1 for code and data
-    efi::types::u8 descriptor : 1;
+    u8 descriptor : 1;
     /// kernel 0, userland 3
-    efi::types::u8 priviledge : 2;
+    u8 priviledge : 2;
     /// 1 always
-    efi::types::u8 present : 1;
+    u8 present : 1;
 };
 /// bit mode and paging size
 struct gdt_granuality {
     /// must be ffff if its not null entry
-    efi::types::u8 limit_high : 4;
+    u8 limit_high : 4;
     /// 0 as its ignored for segments
-    efi::types::u8 __pad_avl : 1;
+    u8 __pad_avl : 1;
     /// 64-bit long mode, set protected_mode 0
-    efi::types::u8 long_mode : 1;
+    u8 long_mode : 1;
     /// 0 16-bit real mode, 1 32-bit protected mode
-    efi::types::u8 protected_mode : 1;
+    u8 protected_mode : 1;
     /// paging size, 1= 4KB, 0 = 1KB
-    efi::types::u8 page_size : 1;
+    u8 page_size : 1;
 };
 
 /// GDT Entries struct
 struct __attribute__((packed)) gdt_entry {
     /// must be ffff if its not null entry
-    efi::types::u16 limit_low;
+    u16 limit_low;
     /// must be 0
-    efi::types::u16 base_low;
+    u16 base_low;
     /// must be 0
-    efi::types::u8 base_middle;
+    u8 base_middle;
 
     struct gdt_access access;
     /// new bit mode & paging update
     struct gdt_granuality granuality;
     /// must be 0
-    efi::types::u8 base_high;
+    u8 base_high;
 };
 
 #define GDT_NULL (gdt_entry){ 0x0000000000000000 }
@@ -96,8 +96,8 @@ typedef struct {
     efi::system_table *sys;
     efi::boot_services *boot;
     efi::runtime_services *runtime;
-    efi::types::guid efi_global_variable;
-    efi::types::u64 efi_debug;
+    guid_t efi_global_variable;
+    u64 efi_debug;
 } global_t;
 
 extern global_t global;
@@ -110,7 +110,7 @@ extern "C" {
  * @param SystemTable uefi system table
  */
 extern void initialize_lib(
-    efi::types::handle ImageHandle, efi::system_table *SystemTable);
+    handle_t ImageHandle, efi::system_table *SystemTable);
 
 /*!
  * @brief prints values to stdout
@@ -118,7 +118,7 @@ extern void initialize_lib(
  * @param fmt format string, supports %s, %ls, %d, %p, %ld
  * @return returns printed value length
 */
-extern efi::types::u64 printf(efi::types::ustr fmt, ...);
+extern u64 printf(ustr fmt, ...);
 
 /*!
  * @brief format variadic value and prints values to given output device
@@ -126,16 +126,16 @@ extern efi::types::u64 printf(efi::types::ustr fmt, ...);
  * @param fmt format string, supports %s, %ls, %d, %p, %ld
  * @return returns printed value length
 */
-extern efi::types::u64 vprintf(
-    efi::types::ustr fmt, va_list args, efi::simple_text_output_interface *out);
+extern u64 vprintf(
+    ustr fmt, va_list args, efi::simple_text_output_interface *out);
 /*!
  * @brief format variadic value and prints values to given output device with long char/ short
  *
  * @param fmt format string, supports %s, %ls, %d, %p, %ld
  * @return returns printed value length
 */
-extern efi::types::u64 vwprintf(efi::types::wustr fmt, va_list args,
-    efi::simple_text_output_interface *out);
+extern u64 vwprintf(
+    wustr fmt, va_list args, efi::simple_text_output_interface *out);
 
 /*!
  * @brief prints values to stdout with long char/ short
@@ -143,7 +143,7 @@ extern efi::types::u64 vwprintf(efi::types::wustr fmt, va_list args,
  * @param fmt format string, supports %s, %ls, %d, %p, %ld
  * @return returns printed value length
 */
-extern efi::types::u64 wprintf(efi::types::wustr fmt, ...);
+extern u64 wprintf(wustr fmt, ...);
 
 /*!
  * @brief prints value to stderr
@@ -151,7 +151,7 @@ extern efi::types::u64 wprintf(efi::types::wustr fmt, ...);
  * @param fmt format string, supports %s, %ls, %d, %p, %ld
  * @return returns printed value length
 */
-extern efi::types::u64 errorf(efi::types::ustr fmt, ...);
+extern u64 errorf(ustr fmt, ...);
 
 /*!
  * prints value to stderr with long char/ short
@@ -159,7 +159,7 @@ extern efi::types::u64 errorf(efi::types::ustr fmt, ...);
  * @param fmt format string, supports %s, %ls, %d, %p, %ld
  * @return returns printed value length
 */
-extern efi::types::u64 werrorf(efi::types::wustr fmt, ...);
+extern u64 werrorf(wustr fmt, ...);
 
 /*!
  * prints value to stderr from error status
@@ -167,7 +167,7 @@ extern efi::types::u64 werrorf(efi::types::wustr fmt, ...);
  * @param fmt format string, supports %s, %ls, %d, %p, %ld
  * @return returns printed value length
 */
-extern void efi_error(efi::types::status status, efi::types::ustr fmt, ...);
+extern void efi_error(status_t status, ustr fmt, ...);
 
 /*!
  * prints value to stderr with long char/ short from error status
@@ -175,7 +175,7 @@ extern void efi_error(efi::types::status status, efi::types::ustr fmt, ...);
  * @param fmt format string, supports %s, %ls, %d, %p, %ld
  * @return returns printed value length
 */
-extern void wefi_error(efi::types::status status, efi::types::wustr fmt, ...);
+extern void wefi_error(status_t status, wustr fmt, ...);
 
 /*!
  * Copy data from a memory location to new memory location
@@ -184,7 +184,7 @@ extern void wefi_error(efi::types::status status, efi::types::wustr fmt, ...);
  * @param src source to copy from
  * @param n amount of values to copy
  * */
-void *memcpy(void *dest, const void *src, efi::types::u64 n);
+void *memcpy(void *dest, const void *src, u64 n);
 
 /*!
  * compare 2 memory locations
@@ -193,7 +193,7 @@ void *memcpy(void *dest, const void *src, efi::types::u64 n);
  * @param src source to compare from
  * @param n amount of values to compare
  * */
-int memcmp(const void *dest, const void *src, efi::types::u64 n);
+int memcmp(const void *dest, const void *src, u64 n);
 
 #define ON_ERR(status, body, ...)       \
     if (status < 0) {                   \
@@ -201,8 +201,7 @@ int memcmp(const void *dest, const void *src, efi::types::u64 n);
         body;                           \
     }
 
-efi::types::status get_protocol(
-    efi::types::guid protocol, void output *protocol_handle);
+status_t get_protocol(guid_t protocol, void output *protocol_handle);
 
 struct boot_params;
 
@@ -212,8 +211,7 @@ struct boot_params;
  * @param img_handle UEFI image
  * @param linux_kernel_screen_info linux screen_info struct pointer
  */
-void init_graphics(
-    efi::types::handle img_handle, void *linux_kernel_screen_info);
+void init_graphics(handle_t img_handle, void *linux_kernel_screen_info);
 
 /*!
  * Sets up memory paging and PML and enable virtual memory supports
@@ -226,28 +224,27 @@ void setup_kernel_paging();
  * @param root_fs root_fs file handle pointer pointer
  * @return loading status
  */
-efi::types::status load_root_fs(efi::file **root_fs);
+status_t load_root_fs(efi::file **root_fs);
 
 /*!
  * @brief loads program header into memory
  * @param kernel_img kernel file
  * @param phdr program header pointer
  */
-void load_segment(efi::file *kernel_img, efi::types::Elf64_phdr *phdr);
+void load_segment(efi::file *kernel_img, elf::Elf64_phdr *phdr);
 /*!
  * @root_file_system root FS
  * @param kernel_image_filename kernel file name (ELF)
  * @param kentry kernel entry point
  */
 void load_kernel_image(input efi::file *root_file_system,
-    input efi::types::wustr kernel_image_filename, efi::types::u64 *kentry);
+    input wustr kernel_image_filename, u64 *kentry);
 
 /*!
  * gets memory map, size, key and descriptor size and version
  * @return status
  */
-efi::types::status init_mmap(
-    struct boot_params *boot_params, efi::types::u64 *memory_map_key);
+status_t init_mmap(struct boot_params *boot_params, u64 *memory_map_key);
 
 /*! 
  * UEFI shutdown with data 
@@ -261,7 +258,6 @@ extern void shutdown();
  * @param data_size
  * @param data
 */
-extern void exit(efi::types::status exit_status, efi::types::s64 data_size,
-    efi::types::s16 *data);
+extern void exit(status_t exit_status, s64 data_size, s16 *data);
 }
 #endif // !LIB_H

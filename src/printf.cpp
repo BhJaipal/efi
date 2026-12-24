@@ -8,7 +8,6 @@
 #include <err.hpp>
 #include <lib.hpp>
 using namespace efi;
-using namespace types;
 
 #define VA __va_list_tag *
 
@@ -362,7 +361,7 @@ u64 print_ptr(void *val_, simple_text_output_interface *out)
     return len;
 }
 
-void efi_error(status status, ustr fmt, ...)
+void efi_error(status_t status, ustr fmt, ...)
 {
     switch (status) {
     case EFI_SUCCESS:
@@ -479,7 +478,7 @@ void efi_error(status status, ustr fmt, ...)
     vprintf(fmt, args, global.sys->cout);
     va_end(args);
 }
-void wefi_errorf(status status, wustr fmt, ...)
+void wefi_errorf(status_t status, wustr fmt, ...)
 {
     switch (status) {
     case EFI_SUCCESS:
