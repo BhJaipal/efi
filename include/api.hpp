@@ -10,6 +10,10 @@
 #include "devpath.hpp"
 #include "con.hpp"
 
+namespace efi
+{
+using namespace types;
+
 #define BAD_POINTER 0xFBFBFBFBFBFBFBFB
 #define MAX_ADDRESS 0xFFFFFFFFFFFFFFFF
 #define BREAKPOINT() \
@@ -18,23 +22,24 @@
 
 #define MIN_ALIGNMENT_SIZE 4
 
-#define ALIGN_VARIABLE(value, adjustment)                              \
-    (uint64_t)adjustment = 0;                                          \
-    if ((uint64_t)value % MIN_ALIGNMENT_SIZE)                          \
-        (uint64_t)adjustment =                                         \
-            MIN_ALIGNMENT_SIZE - ((uint64)value % MIN_ALIGNMENT_SIZE); \
-    value = (uint64_t)value + (uint64)adjustment
+#define ALIGN_VARIABLE(value, adjustment)                               \
+    (efi::types::u64) adjustment = 0;                                   \
+    if ((efi::types::u64)value % MIN_ALIGNMENT_SIZE)                    \
+        (efi::types::u64)                                               \
+            adjustment = MIN_ALIGNMENT_SIZE -                           \
+                         ((efi::types::u64)value % MIN_ALIGNMENT_SIZE); \
+    value = (efi::types::u64)value + (efi::types::u64)adjustment
 
-struct efi_system_table_t;
+struct system_table;
 
 // EFI Memory
 #undef NextMemoryDescriptor
 #define NextMemoryDescriptor(Ptr, Size) \
-    ((efi_memory_descriptor_t *)(((uint8_t *)Ptr) + Size))
+    ((memory::descriptor *)(((efi::types::u8 *)Ptr) + Size))
 
-#define EFI_OPTIONAL_PTR 0x00000001
-#define EFI_INTERNAL_FNC 0x00000002 // Pointer to internal runtime fnc
-#define EFI_INTERNAL_PTR 0x00000004 // Pointer to internal runtime data
+#define OPTIONAL_PTR 0x00000001
+#define INTERNAL_FNC 0x00000002 // Pointer to internal runtime fnc
+#define INTERNAL_PTR 0x00000004 // Pointer to internal runtime data
 
 #define CAPSULE_FLAGS_PERSIST_ACROSS_RESET 0x00010000
 #define CAPSULE_FLAGS_POPULATE_SYSTEM_TABLE 0x00020000
@@ -51,418 +56,378 @@ struct efi_system_table_t;
 #define EVT_SIGNAL_EXIT_BOOT_SERVICES 0x00000201
 #define EVT_SIGNAL_VIRTUAL_ADDRESS_CHANGE 0x60000202
 
-#define EVT_EFI_SIGNAL_MASK 0x000000FF
-#define EVT_EFI_SIGNAL_MAX 4
+#define EVT_SIGNAL_MASK 0x000000FF
+#define EVT_SIGNAL_MAX 4
 
-#define EFI_EVENT_TIMER EVT_TIMER
-#define EFI_EVENT_RUNTIME EVT_RUNTIME
-#define EFI_EVENT_RUNTIME_CONTEXT EVT_RUNTIME_CONTEXT
-#define EFI_EVENT_NOTIFY_WAIT EVT_NOTIFY_WAIT
-#define EFI_EVENT_NOTIFY_SIGNAL EVT_NOTIFY_SIGNAL
-#define EFI_EVENT_SIGNAL_EXIT_BOOT_SERVICES EVT_SIGNAL_EXIT_BOOT_SERVICES
-#define EFI_EVENT_SIGNAL_VIRTUAL_ADDRESS_CHANGE \
-    EVT_SIGNAL_VIRTUAL_ADDRESS_CHANGE
-#define EFI_EVENT_EFI_SIGNAL_MASK EVT_EFI_SIGNAL_MASK
-#define EFI_EVENT_EFI_SIGNAL_MAX EVT_EFI_SIGNAL_MAX
+#define EVENT_TIMER EVT_TIMER
+#define EVENT_RUNTIME EVT_RUNTIME
+#define EVENT_RUNTIME_CONTEXT EVT_RUNTIME_CONTEXT
+#define EVENT_NOTIFY_WAIT EVT_NOTIFY_WAIT
+#define EVENT_NOTIFY_SIGNAL EVT_NOTIFY_SIGNAL
+#define EVENT_SIGNAL_EXIT_BOOT_SERVICES EVT_SIGNAL_EXIT_BOOT_SERVICES
+#define EVENT_SIGNAL_VIRTUAL_ADDRESS_CHANGE EVT_SIGNAL_VIRTUAL_ADDRESS_CHANGE
+#define EVENT_SIGNAL_MASK EVT_SIGNAL_MASK
+#define EVENT_SIGNAL_MAX EVT_SIGNAL_MAX
 
 // Task priority level
 #define TPL_APPLICATION 4
 #define TPL_CALLBACK 8
 #define TPL_NOTIFY 16
 #define TPL_HIGH_LEVEL 31
-#define EFI_TPL_APPLICATION TPL_APPLICATION
-#define EFI_TPL_CALLBACK TPL_CALLBACK
-#define EFI_TPL_NOTIFY TPL_NOTIFY
-#define EFI_TPL_HIGH_LEVEL TPL_HIGH_LEVEL
 
 // EFI platform varibles
-#define EFI_GLOBAL_VARIABLE       \
+#define GLOBAL_VARIABLE           \
     { 0x8BE4DF61, 0x93CA, 0x11d2, \
         { 0xAA, 0x0D, 0x00, 0xE0, 0x98, 0x03, 0x2B, 0x8C } }
 
 // Variable attributes
-#define EFI_VARIABLE_NON_VOLATILE 0x00000001
-#define EFI_VARIABLE_BOOTSERVICE_ACCESS 0x00000002
-#define EFI_VARIABLE_RUNTIME_ACCESS 0x00000004
-#define EFI_VARIABLE_HARDWARE_ERROR_RECORD 0x00000008
-#define EFI_VARIABLE_AUTHENTICATED_WRITE_ACCESS 0x00000010
-#define EFI_VARIABLE_TIME_BASED_AUTHENTICATED_WRITE_ACCESS 0x00000020
-#define EFI_VARIABLE_APPEND_WRITE 0x00000040
+#define VARIABLE_NON_VOLATILE 0x00000001
+#define VARIABLE_BOOTSERVICE_ACCESS 0x00000002
+#define VARIABLE_RUNTIME_ACCESS 0x00000004
+#define VARIABLE_HARDWARE_ERROR_RECORD 0x00000008
+#define VARIABLE_AUTHENTICATED_WRITE_ACCESS 0x00000010
+#define VARIABLE_TIME_BASED_AUTHENTICATED_WRITE_ACCESS 0x00000020
+#define VARIABLE_APPEND_WRITE 0x00000040
 
 // Variable size limitation
-#define EFI_MAXIMUM_VARIABLE_SIZE 1024
+#define MAXIMUM_VARIABLE_SIZE 1024
 
 // PE32+ Subsystem type for EFI images
 
-#if !defined(IMAGE_SUBSYSTEM_EFI_APPLICATION)
-#define IMAGE_SUBSYSTEM_EFI_APPLICATION 10
-#define IMAGE_SUBSYSTEM_EFI_BOOT_SERVICE_DRIVER 11
-#define IMAGE_SUBSYSTEM_EFI_RUNTIME_DRIVER 12
+#if !defined(IMAGE_SUBSYSTEM_APPLICATION)
+#define IMAGE_SUBSYSTEM_APPLICATION 10
+#define IMAGE_SUBSYSTEM_BOOT_SERVICE_DRIVER 11
+#define IMAGE_SUBSYSTEM_RUNTIME_DRIVER 12
 #endif
 
 // PE32+ Machine type for EFI images
 
-#if !defined(EFI_IMAGE_MACHINE_IA32)
-#define EFI_IMAGE_MACHINE_IA32 0x014c
+#if !defined(IMAGE_MACHINE_IA32)
+#define IMAGE_MACHINE_IA32 0x014c
 #endif
 
-#if !defined(EFI_IMAGE_MACHINE_IA64)
-#define EFI_IMAGE_MACHINE_IA64 0x0200
+#if !defined(IMAGE_MACHINE_IA64)
+#define IMAGE_MACHINE_IA64 0x0200
 #endif
 
-#if !defined(EFI_IMAGE_MACHINE_EBC)
-#define EFI_IMAGE_MACHINE_EBC 0x0EBC
+#if !defined(IMAGE_MACHINE_EBC)
+#define IMAGE_MACHINE_EBC 0x0EBC
 #endif
 
-#if !defined(EFI_IMAGE_MACHINE_X64)
-#define EFI_IMAGE_MACHINE_X64 0x8664
+#if !defined(IMAGE_MACHINE_X64)
+#define IMAGE_MACHINE_X64 0x8664
 #endif
 
-#if !defined(EFI_IMAGE_MACHINE_ARMTHUMB_MIXED)
-#define EFI_IMAGE_MACHINE_ARMTHUMB_MIXED 0x01C2
+#if !defined(IMAGE_MACHINE_ARMTHUMB_MIXED)
+#define IMAGE_MACHINE_ARMTHUMB_MIXED 0x01C2
 #endif
 
-#if !defined(EFI_IMAGE_MACHINE_AARCH64)
-#define EFI_IMAGE_MACHINE_AARCH64 0xAA64
+#if !defined(IMAGE_MACHINE_AARCH64)
+#define IMAGE_MACHINE_AARCH64 0xAA64
 #endif
 
-#if !defined(EFI_IMAGE_MACHINE_RISCV32)
-#define EFI_IMAGE_MACHINE_RISCV32 0x5032
+#if !defined(IMAGE_MACHINE_RISCV32)
+#define IMAGE_MACHINE_RISCV32 0x5032
 #endif
 
-#if !defined(EFI_IMAGE_MACHINE_RISCV64)
-#define EFI_IMAGE_MACHINE_RISCV64 0x5064
+#if !defined(IMAGE_MACHINE_RISCV64)
+#define IMAGE_MACHINE_RISCV64 0x5064
 #endif
 
-#if !defined(EFI_IMAGE_MACHINE_RISCV128)
-#define EFI_IMAGE_MACHINE_RISCV128 0x5128
+#if !defined(IMAGE_MACHINE_RISCV128)
+#define IMAGE_MACHINE_RISCV128 0x5128
 #endif
 
 // EFI open protocol options
 
-#define EFI_OPEN_PROTOCOL_BY_HANDLE_PROTOCOL 0x00000001
-#define EFI_OPEN_PROTOCOL_GET_PROTOCOL 0x00000002
-#define EFI_OPEN_PROTOCOL_TEST_PROTOCOL 0x00000004
-#define EFI_OPEN_PROTOCOL_BY_CHILD_CONTROLLER 0x00000008
-#define EFI_OPEN_PROTOCOL_BY_DRIVER 0x00000010
-#define EFI_OPEN_PROTOCOL_EXCLUSIVE 0x00000020
+#define OPEN_PROTOCOL_BY_HANDLE_PROTOCOL 0x00000001
+#define OPEN_PROTOCOL_GET_PROTOCOL 0x00000002
+#define OPEN_PROTOCOL_TEST_PROTOCOL 0x00000004
+#define OPEN_PROTOCOL_BY_CHILD_CONTROLLER 0x00000008
+#define OPEN_PROTOCOL_BY_DRIVER 0x00000010
+#define OPEN_PROTOCOL_EXCLUSIVE 0x00000020
 
 // Image Entry prototype
 
-typedef efi_status (*efi_image_entry_point_t)(input efi_handle_t image_handle,
-    input struct efi_system_table_t *system_table);
+typedef status (*image_entry_point)(
+    input handle image_handle, input struct system_table *system_table);
 
 // event notify
-typedef void (*efi_event_notify_t)(
-    input efi_event_t event, input void *context);
+typedef void (*event_notify)(input types::event event, input void *context);
 
 /// Options
 
-typedef enum {
-    TIMER_CANCEL,
-    TIMER_PERIODIC,
-    TIMER_RELATIVE,
-    TIMER_TYPE_MAX
-} efi_timer_delay_t;
+enum class timer_delay { CANCEL, PERIODIC, RELATIVE, TYPE_MAX };
 
-typedef enum {
-    ALL_HANDLES,
-    BY_REGISTER_NOTIFY,
-    BY_PROTOCOL
-} efi_locate_search_type_t;
+enum class locate_search_type { ALL_HANDLES, BY_REGISTER_NOTIFY, BY_PROTOCOL };
 
-typedef enum {
-    EFI_RESET_COLD,
-    EFI_RESET_WARM,
-    EFI_RESET_SHUTDOWN
-} efi_reset_type_t;
+enum class reset_type { COLD, WARM, SHUTDOWN };
 
 // Protocol handler options
-typedef enum { EFI_NATIVE_INTERFACE, EFI_PCODE_INTERFACE } efi_interface_type_t;
+enum class interface_type { NATIVE, PCODE };
 
-struct efi_capsule_block_descriptor_t {
-    uint64_t length;
+struct capsule_block_descriptor {
+    u64 length;
     union {
-        efi_physical_addr_t data_block;
-        efi_physical_addr_t continuation_pointer;
+        memory::physical_addr data_block;
+        memory::physical_addr continuation_pointer;
     } group;
 };
 
-struct efi_capsule_header_t {
-    efi_guid_t capsule_guid;
-    uint32_t header_size;
-    uint32_t flags;
-    uint32_t capsule_image_size;
+struct capsule_header {
+    guid capsule_guid;
+    u32 header_size;
+    u32 flags;
+    u32 capsule_image_size;
 };
 
-struct efi_open_protocol_information_entry_t {
-    efi_handle_t agent_handle;
-    efi_handle_t controller_handle;
-    uint32_t attributes;
-    uint32_t open_count;
+struct open_protocol_information_entry {
+    handle agent_handle;
+    handle controller_handle;
+    u32 attributes;
+    u32 open_count;
 };
 
 // EFI Time
-struct efi_time_capabilities_t {
-    uint32_t resolution; // 1e-6 parts per million
-    uint32_t accuracy; // hertz
+struct time_capabilities {
+    u32 resolution; // 1e-6 parts per million
+    u32 accuracy; // hertz
     bool sets_to_zero; // Set clears sub-second time
 };
 
 // Standard EFI table header
 
-struct efi_table_header_t {
-    uint64_t signature;
-    uint32_t revision;
-    uint32_t header_size;
-    uint32_t CRC32;
-    uint32_t reserved;
+struct table_header {
+    u64 signature;
+    u32 revision;
+    u32 header_size;
+    u32 CRC32;
+    u32 reserved;
 };
 
 // EFI Runtime Serivces Table
 
-#define EFI_RUNTIME_SERVICES_SIGNATURE 0x56524553544e5552
-#define EFI_RUNTIME_SERVICES_REVISION          \
-    (EFI_SPECIFICATION_MAJOR_REVISION << 16) | \
-        (EFI_SPECIFICATION_MINOR_REVISION)
+#define RUNTIME_SERVICES_SIGNATURE 0x56524553544e5552
+#define RUNTIME_SERVICES_REVISION \
+    (SPECIFICATION_MAJOR_REVISION << 16) | (SPECIFICATION_MINOR_REVISION)
 
-struct efi_runtime_services_t {
-    efi_table_header_t header;
+struct runtime_services {
+    table_header header;
 
     // Time services
     struct {
-        efi_status (*get_time)(output efi_time_t *time,
-            output efi_time_capabilities_t *capabilities optional);
+        status (*get_time)(output types::time *time,
+            output time_capabilities *capabilities optional);
 
-        efi_status (*set_time)(input efi_time_t *time);
+        status (*set_time)(input types::time *time);
 
-        efi_status (*get_wakeup_time)(output bool *enabled,
-            output bool *pending, output efi_time_t *time);
+        status (*get_wakeup_time)(output bool *enabled, output bool *pending,
+            output types::time *time);
 
-        efi_status (*set_wakeup_time)(
-            input bool enable, input efi_time_t *time optional);
+        status (*set_wakeup_time)(
+            input bool enable, input types::time *time optional);
     } time;
 
     // Virtual memory services
-    efi_status (*set_virtual_address_map)(input uint64_t memory_map_size,
-        input uint64_t descriptor_size, input uint32_t descriptor_version,
-        input efi_memory_descriptor_t *virtual_map);
+    status (*set_virtual_address_map)(input u64 memory_map_size,
+        input u64 descriptor_size, input u32 descriptor_version,
+        input memory::descriptor *virtual_map);
 
-    efi_status (*convert_pointer)(
-        input uint64_t debug_disposition, input output void **address);
+    status (*convert_pointer)(
+        input u64 debug_disposition, input output void **address);
 
     // Variable serviers
     struct {
-        efi_status (*get_variable)(input sint16_t *variable_name,
-            input efi_guid_t *vendor_guid, output uint32_t *attributes optional,
-            input output uint64_t *data_size, output void *data);
+        status (*get_variable)(input s16 *variable_name,
+            input guid *vendor_guid, output u32 *attributes optional,
+            input output u64 *data_size, output void *data);
 
-        efi_status (*get_next_variable_name)(
-            input output uint64_t *variable_name_size,
-            input output sint16_t *variable_name,
-            input output efi_guid_t *vendor_guid);
+        status (*get_next_variable_name)(input output u64 *variable_name_size,
+            input output s16 *variable_name, input output guid *vendor_guid);
 
-        efi_status (*set_variable)(input sint16_t *variable_name,
-            input efi_guid_t *vendor_guid, input uint32_t attributes,
-            input uint64_t data_size, input void *data);
+        status (*set_variable)(input s16 *variable_name,
+            input guid *vendor_guid, input u32 attributes, input u64 data_size,
+            input void *data);
     } variable;
 
     // Misc
-    efi_status (*get_next_high_monotonic_count)(output uint32_t *high_count);
+    status (*get_next_high_monotonic_count)(output u32 *high_count);
 
-    efi_status (*reset_system)(input efi_reset_type_t reset_type,
-        input efi_status reset_status, input uint64_t data_size,
-        input sint16_t *reset_data optional);
+    status (*reset_system)(input reset_type reset_type,
+        input status reset_status, input u64 data_size,
+        input s16 *reset_data optional);
 
-    efi_status (*update_capsule)(
-        input efi_capsule_header_t **capsule_header_array,
-        input uint64_t capsule_count,
-        input efi_physical_addr_t scatter_gather_list optional);
+    status (*update_capsule)(input capsule_header **capsule_header_array,
+        input u64 capsule_count,
+        input memory::physical_addr scatter_gather_list optional);
 
-    efi_status (*query_capsule_capabilities)(
-        input efi_capsule_header_t **capsule_header_array,
-        input uint64_t capsule_count, output uint64_t *maximum_capsule_size,
-        output efi_reset_type_t *reset_type);
+    status (*query_capsule_capabilities)(
+        input capsule_header **capsule_header_array, input u64 capsule_count,
+        output u64 *maximum_capsule_size, output reset_type *reset_type);
 
-    efi_status (*query_variable_info)(input uint32_t attributes,
-        output uint64_t *maximum_variable_storage_size,
-        output uint64_t *remaining_variable_storage_size,
-        output uint64_t *maximum_variable_size);
+    status (*query_variable_info)(input u32 attributes,
+        output u64 *maximum_variable_storage_size,
+        output u64 *remaining_variable_storage_size,
+        output u64 *maximum_variable_size);
 };
 
 // EFI Boot Services Table
 
-#define EFI_BOOT_SERVICES_SIGNATURE 0x56524553544f4f42
-#define EFI_BOOT_SERVICES_REVISION             \
-    (EFI_SPECIFICATION_MAJOR_REVISION << 16) | \
-        (EFI_SPECIFICATION_MINOR_REVISION)
+#define BOOT_SERVICES_SIGNATURE 0x56524553544f4f42
+#define BOOT_SERVICES_REVISION \
+    (SPECIFICATION_MAJOR_REVISION << 16) | (SPECIFICATION_MINOR_REVISION)
 
-STRUCT(efi_boot_services_t, efi_boot_services_t);
-struct efi_boot_services_t {
-    efi_table_header_t header;
+struct boot_services {
+    table_header header;
 
     // Task priority functions
-    efi_tpl_t (*raise_tpl)(input efi_tpl_t new_tpl);
-    void (*restore_tpl)(input efi_tpl_t old_tpl);
+    tpl (*raise_tpl)(input tpl new_tpl);
+    void (*restore_tpl)(input tpl old_tpl);
 
     // Memory functions
     struct {
-        efi_status (*allocate_pages)(input efi_allocate_type_t type,
-            input efi_memory_type_t memory_type, input uint64_t no_pages,
-            output efi_physical_addr_t *memory);
+        status (*allocate_pages)(input memory::allocate_type type,
+            input memory::type memory_type, input u64 no_pages,
+            output memory::physical_addr *memory);
 
-        efi_status (*free_pages)(
-            input efi_physical_addr_t memory, input uint64_t no_pages);
+        status (*free_pages)(
+            input memory::physical_addr memory, input u64 no_pages);
 
-        efi_status (*get_memory_map)(input output uint64_t *memory_map_size,
-            input output efi_memory_descriptor_t *memory_map,
-            output uint64_t *map_key, output uint64_t *descriptor_size,
-            output uint32_t *descriptor_version);
+        status (*get_memory_map)(input output u64 *memory_map_size,
+            input output memory::descriptor *memory_map, output u64 *map_key,
+            output u64 *descriptor_size, output u32 *descriptor_version);
 
-        efi_status (*allocate_pool)(input efi_memory_type_t pool_type,
-            input uint64_t size, output void **buffer);
+        status (*allocate_pool)(
+            input memory::type pool_type, input u64 size, output void **buffer);
 
-        efi_status (*free_pool)(input void *buffer);
+        status (*free_pool)(input void *buffer);
     } memory;
 
     // Event & timer functions
     struct {
-        efi_status (*create_event)(input uint32_t type,
-            input efi_tpl_t notify_tpl,
-            input efi_event_notify_t notify_function,
-            input void *notify_context, output efi_event_t *event);
+        status (*create_event)(input u32 type, input tpl notify_tpl,
+            input event_notify notify_function, input void *notify_context,
+            output types::event *event);
 
-        efi_status (*set_timer)(input efi_event_t event,
-            input efi_timer_delay_t type, input uint64_t trigger_time);
+        status (*set_timer)(input types::event event, input timer_delay type,
+            input u64 trigger_time);
 
-        efi_status (*wait_for_event)(input uint64_t number_of_events,
-            input efi_event_t *event, output uint64_t *index);
+        status (*wait_for_event)(input u64 number_of_events,
+            input types::event *event, output u64 *index);
 
-        efi_status (*signal_event)(input efi_event_t event);
-        efi_status (*close_event)(input efi_event_t event);
-        efi_status (*check_event)(input efi_event_t event);
+        status (*signal_event)(input types::event event);
+        status (*close_event)(input types::event event);
+        status (*check_event)(input types::event event);
     } event;
 
     // Protocol handler functions
     struct {
-        efi_status (*install_protocol_interface)(
-            input output efi_handle_t *handle, input efi_guid_t *protocol,
-            input efi_interface_type_t interface_type, input void *interface);
+        status (*install_protocol_interface)(input output handle *handle,
+            input guid *protocol, input interface_type interface_type,
+            input void *interface);
 
-        efi_status (*reinstall_protocol_interface)(input efi_handle_t handle,
-            input efi_guid_t *protocol, input void *old_interface,
+        status (*reinstall_protocol_interface)(input handle handle,
+            input guid *protocol, input void *old_interface,
             input void *new_interface);
 
-        efi_status (*uninstall_protocol_interface)(input efi_handle_t handle,
-            input efi_guid_t *protocol, input void *interface);
+        status (*uninstall_protocol_interface)(
+            input handle handle, input guid *protocol, input void *interface);
 
-        efi_status (*handle_protocol)(input efi_handle_t handle,
-            input efi_guid_t *protocol, output void **interface);
+        status (*handle_protocol)(
+            input handle handle, input guid *protocol, output void **interface);
 
-        efi_status (*pc_handle_protocol)(input efi_handle_t handle,
-            input efi_guid_t *protocol, output void **interface);
+        status (*pc_handle_protocol)(
+            input handle handle, input guid *protocol, output void **interface);
 
-        efi_status (*register_protocol_notify)(input efi_guid_t *protocol,
-            input efi_event_t event, output void **registration);
+        status (*register_protocol_notify)(input guid *protocol,
+            input types::event event, output void **registration);
 
-        efi_status (*locate_handle)(input efi_locate_search_type_t search_type,
-            input efi_guid_t *protocol optional,
-            input void *search_key optional, input output uint64_t *buffer_size,
-            output efi_handle_t *buffer);
+        status (*locate_handle)(input locate_search_type search_type,
+            input guid *protocol optional, input void *search_key optional,
+            input output u64 *buffer_size, output handle *buffer);
 
-        efi_status (*locate_device_path)(input efi_guid_t *protocol,
-            input output efi_device_path_t **device_path,
-            output efi_handle_t *device);
+        status (*locate_device_path)(input guid *protocol,
+            input output device_path **device_path, output handle *device);
 
-        efi_status (*install_configuration_table)(
-            input efi_guid_t *guid, input void *table);
+        status (*install_configuration_table)(
+            input guid *guid, input void *table);
     } protocol_handle;
 
     // Image functions
     struct {
-        efi_status (*load_image)(input bool boot_policy,
-            input efi_handle_t parent_image_handle,
-            input efi_device_path_t *file_path,
-            input void *source_buffer optional, input uint64_t source_size,
-            output efi_handle_t *image_handle);
+        status (*load_image)(input bool boot_policy,
+            input handle parent_image_handle, input device_path *file_path,
+            input void *source_buffer optional, input u64 source_size,
+            output handle *image_handle);
 
-        efi_status (*start_image)(input efi_handle_t image_handle,
-            output uint64_t *exit_data_size,
-            output sint16_t **exit_data optional);
+        status (*start_image)(input handle image_handle,
+            output u64 *exit_data_size, output s16 **exit_data optional);
 
-        efi_status (*exit)(input efi_handle_t image_handle,
-            input efi_status exit_status, input uint64_t exit_data_size,
-            input sint16_t *exit_data optional);
+        status (*exit)(input handle image_handle, input status exit_status,
+            input u64 exit_data_size, input s16 *exit_data optional);
 
-        efi_status (*unload_image)(input efi_handle_t image_handle);
+        status (*unload_image)(input handle image_handle);
 
-        efi_status (*exit_boot_services)(
-            input efi_handle_t image_handle, input uint64_t map_key);
+        status (*exit_boot_services)(
+            input handle image_handle, input u64 map_key);
     } image;
 
     // Misc functions
-    efi_status (*get_next_monotonic_count)(output uint64_t *count);
-    efi_status (*stall)(input uint64_t microseconds);
-    efi_status (*set_watchdog_timer)(input uint64_t timeout,
-        input uint64_t watchdog_code, input uint64_t data_size,
-        input sint16_t *watchdog_data optional);
+    status (*get_next_monotonic_count)(output u64 *count);
+    status (*stall)(input u64 microseconds);
+    status (*set_watchdog_timer)(input u64 timeout, input u64 watchdog_code,
+        input u64 data_size, input s16 *watchdog_data optional);
 
     // DriverSupport Services
-    efi_status (*connect_controller)(input efi_handle_t controller_handle,
-        input efi_handle_t *driver_image_handle optional,
-        input efi_device_path_t *remaining_device_path optional,
+    status (*connect_controller)(input handle controller_handle,
+        input handle *driver_image_handle optional,
+        input device_path *remaining_device_path optional,
         input bool recursive);
-    efi_status (*disconnect_controller)(input efi_handle_t controller_handle,
-        input efi_handle_t driver_image_handle optional,
-        input efi_handle_t child_handle optional);
+    status (*disconnect_controller)(input handle controller_handle,
+        input handle driver_image_handle optional,
+        input handle child_handle optional);
 
     // Open and Close Protocol Services
-    efi_status (*open_protocol)(input efi_handle_t handle,
-        input efi_guid_t *protocol, output void **interface optional,
-        input efi_handle_t agent_handle, input efi_handle_t controller_handle,
-        input uint32_t attributes);
+    status (*open_protocol)(input types::handle handle, input guid *protocol,
+        output void **interface optional, input types::handle agent_handle,
+        input types::handle controller_handle, input u32 attributes);
 
-    efi_status (*close_protocol)(input efi_handle_t handle,
-        input efi_guid_t *protocol, input efi_handle_t agent_handle,
-        input efi_handle_t controller_handle);
+    status (*close_protocol)(input handle handle, input guid *protocol,
+        input types::handle agent_handle,
+        input types::handle controller_handle);
 
-    efi_status (*open_protocol_information)(input efi_handle_t handle,
-        input efi_guid_t *protocol,
-        output efi_open_protocol_information_entry_t **entry_buffer,
-        output uint64_t *entry_count);
+    status (*open_protocol_information)(input handle handle,
+        input guid *protocol,
+        output open_protocol_information_entry **entry_buffer,
+        output u64 *entry_count);
 
     // Library Services
-    efi_status (*protocols_per_handle)(input efi_handle_t handle,
-        output efi_guid_t ***protocol_buffer,
-        output uint64_t *protocol_buffer_count);
-    efi_status (*locate_handle_buffer)(
-        input efi_locate_search_type_t searchType,
-        input efi_guid_t *protocol optional, input void *search_key optional,
-        input output uint64_t *no_handles, output efi_handle_t **buffer);
-    efi_status (*locate_protocol)(input efi_guid_t *protocol,
+    status (*protocols_per_handle)(input handle handle,
+        output guid ***protocol_buffer, output u64 *protocol_buffer_count);
+    status (*locate_handle_buffer)(input locate_search_type searchType,
+        input guid *protocol optional, input void *search_key optional,
+        input output u64 *no_handles, output handle **buffer);
+    status (*locate_protocol)(input guid *protocol,
         input void *registration optional, output void **interface);
 
-    efi_status (*install_multiple_protocol_interfaces)(
-        input output efi_handle_t *handle, ...);
+    status (*install_multiple_protocol_interfaces)(
+        input output handle *handle, ...);
 
-    efi_status (*uninstall_multiple_protocol_interfaces)(
-        input output efi_handle_t *handle, ...);
+    status (*uninstall_multiple_protocol_interfaces)(
+        input output handle *handle, ...);
 
     // 32-bit CRC Services
-    efi_status (*calculate_crc32)(
-        input void *data, input uint64_t data_size, output uint32_t *crc32);
+    status (*calculate_crc32)(
+        input void *data, input u64 data_size, output u32 *crc32);
 
     // Misc Services
-    efi_status (*copy_mem)(
-        input void *destination, input void *source, input uint64_t length);
-    efi_status (*set_mem)(
-        input void *buffer, input uint64_t size, input uint8_t value);
-    efi_status (*create_event_ex)(input uint32_t type,
-        input efi_tpl_t notify_tpl,
-        input efi_event_notify_t notify_function optional,
+    status (*copy_mem)(
+        input void *destination, input void *source, input u64 length);
+    status (*set_mem)(input void *buffer, input u64 size, input u8 value);
+    status (*create_event_ex)(input u32 type, input tpl notify_tpl,
+        input event_notify notify_function optional,
         input const void *notify_context optional,
-        input const efi_guid_t *event_group optional,
-        output efi_event_t *event);
+        input const guid *event_group optional, output types::event *event);
 };
 
 // EFI Configuration Table and GUID definitions
@@ -491,43 +456,40 @@ struct efi_boot_services_t {
     { 0xeb9d2d32, 0x2d88, 0x11d3, \
         { 0x9a, 0x16, 0x0, 0x90, 0x27, 0x3f, 0xc1, 0x4d } }
 
-#define EFI_DTB_TABLE_GUID        \
+#define DTB_TABLE_GUID            \
     { 0xb1b621d5, 0xf19c, 0x41a5, \
         { 0x83, 0x0b, 0xd9, 0x15, 0x2c, 0x69, 0xaa, 0xe0 } }
 
-struct efi_configuration_table_t {
-    efi_guid_t vendor_guid;
+struct configuration_table {
+    guid vendor_guid;
     void *vendor_table;
 };
 
-#define EFI_SYSTEM_TABLE_SIGNATURE 0x5453595320494249
-#define EFI_SYSTEM_TABLE_REVISION              \
-    (EFI_SPECIFICATION_MAJOR_REVISION << 16) | \
-        (EFI_SPECIFICATION_MINOR_REVISION)
+#define SYSTEM_TABLE_SIGNATURE 0x5453595320494249
+#define SYSTEM_TABLE_REVISION \
+    (SPECIFICATION_MAJOR_REVISION << 16) | (SPECIFICATION_MINOR_REVISION)
 
-STRUCT(efi_system_table_t, efi_system_table_t);
+struct system_table {
+    table_header header;
 
-struct efi_system_table_t {
-    efi_table_header_t header;
+    s16 *firmware_vendor;
+    u32 firmware_revision;
+    u32 __padding;
 
-    sint16_t *firmware_vendor;
-    uint32_t firmware_revision;
-    uint32_t __padding;
+    handle console_in_handle;
+    simple_input_interface *cin;
 
-    efi_handle_t console_in_handle;
-    simple_input_interface_t *cin;
+    handle console_out_handle;
+    simple_text_output_interface *cout;
 
-    efi_handle_t console_out_handle;
-    simple_text_output_interface_t *cout;
+    handle standard_error_handle;
+    simple_text_output_interface *stderr;
 
-    efi_handle_t standard_error_handle;
-    simple_text_output_interface_t *stderr;
+    runtime_services *runtime_services;
+    boot_services *boot_services;
 
-    efi_runtime_services_t *runtime_services;
-    efi_boot_services_t *boot_services;
-
-    uint64_t number_of_table_entries;
-    efi_configuration_table_t *configuration_table;
+    u64 number_of_table_entries;
+    configuration_table *configuration_table;
 };
-
+}
 #endif // !API_H

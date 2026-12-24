@@ -10,13 +10,13 @@
 
 // Serial protocol
 
-#define EFI_SERIAL_IO_PROTOCOL_GUID \
-    { 0xBB25CF6F, 0xF1D4, 0x11D2,   \
+namespace efi
+{
+#define SERIAL_IO_PROTOCOL_GUID   \
+    { 0xBB25CF6F, 0xF1D4, 0x11D2, \
         { 0x9A, 0x0C, 0x00, 0x90, 0x27, 0x3F, 0xC1, 0xFD } }
 
-typedef struct efi_serial_io_protocol_t efi_serial_io_protocol_t;
-
-enum class efi_parity_type_t {
+enum class parity {
     DEFAULT_PARITY,
     NO_PARITY,
     EVEN_PARITY,
@@ -25,7 +25,7 @@ enum class efi_parity_type_t {
     SPACE_PARITY
 };
 
-enum class efi_stop_bits_type_t {
+enum class stop_bits_type {
     /// Default value
     DEFAULT_STOP_BITS,
     /// 1 stop bit
@@ -49,27 +49,27 @@ enum class efi_stop_bits_type_t {
 #define HARDWARE_FLOW_CONTROL_ENABLE 0x4000 // RW
 
 typedef struct {
-    uint32_t control_mask;
+    efi::types::u32 control_mask;
 
-    uint32_t timeout;
-    uint64_t baud_rate;
-    uint32_t receive_fifo_depth;
-    uint32_t data_bits;
-    uint32_t parity;
-    uint32_t stop_bits;
-} efi_serial_io_mode_t;
+    efi::types::u32 timeout;
+    efi::types::u64 baud_rate;
+    efi::types::u32 receive_fifo_depth;
+    efi::types::u32 data_bits;
+    efi::types::u32 parity;
+    efi::types::u32 stop_bits;
+} serial_io_mode;
 
 #define SERIAL_IO_INTERFACE_REVISION 0x00010000
 
-STRUCT(efi_serial_io_protocol_t, efi_serial_io_protocol_t);
-struct efi_serial_io_protocol_t {
-    uint32_t revision;
+STRUCT(serial_io_protocol, efi_serial_io_protocol);
+struct serial_io_protocol {
+    efi::types::u32 revision;
 
     /**
 	 * Reset serial io device
 	 * @param This
 	 */
-    efi_status (*reset)(input efi_serial_io_protocol_t *This);
+    efi::types::status (*reset)(input serial_io_protocol *This);
 
     /**
 	 * @param This
@@ -80,42 +80,45 @@ struct efi_serial_io_protocol_t {
 	 * @param data_bits
 	 * @param stop_bits
 	 */
-    efi_status (*set_attributes)(input efi_serial_io_protocol_t *This,
-        input uint64_t baud_rate, input uint32_t receive_fifo_depth,
-        input uint32_t timeout, input efi_parity_type_t parity,
-        input uint8_t data_bits, input efi_stop_bits_type_t stop_bits);
+    efi::types::status (*set_attributes)(input serial_io_protocol *This,
+        input efi::types::u64 baud_rate,
+        input efi::types::u32 receive_fifo_depth, input efi::types::u32 timeout,
+        input parity parity, input efi::types::u8 data_bits,
+        input stop_bits_type stop_bits);
 
     /**
 	 * @param This
 	 * @param control
 	 */
-    efi_status (*set_control_bits)(
-        input efi_serial_io_protocol_t *This, input uint32_t control);
+    efi::types::status (*set_control_bits)(
+        input serial_io_protocol *This, input efi::types::u32 control);
 
     /**
 	 * @param This
 	 * @param control
 	 */
-    efi_status (*get_control_bits)(
-        input efi_serial_io_protocol_t *This, output uint32_t *control);
+    efi::types::status (*get_control_bits)(
+        input serial_io_protocol *This, output efi::types::u32 *control);
 
     /**
 	 * @param This
 	 * @param buffer_size data length
 	 * @param buffer data
 	 */
-    efi_status (*write)(input efi_serial_io_protocol_t *This,
-        input output uint64_t *buffer_size, input void *buffer);
+    efi::types::status (*write)(input serial_io_protocol *This,
+        input output efi::types::u64 *buffer_size, input void *buffer);
 
     /**
 	 * @param This
 	 * @param buffer_size data length
 	 * @param buffer data
 	 */
-    efi_status (*read)(input efi_serial_io_protocol_t *This,
-        input output uint64_t *buffer_size, output void *buffer);
+    efi::types::status (*read)(input serial_io_protocol *This,
+        input output efi::types::u64 *buffer_size, output void *buffer);
 
-    efi_serial_io_mode_t *Mode;
+    serial_io_mode *Mode;
 };
+
+}
 
 #endif /* ifndef SER_H */

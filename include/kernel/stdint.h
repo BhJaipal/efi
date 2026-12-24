@@ -7,45 +7,40 @@
 #undef hide_copyright
 
 #ifdef WIN32
-typedef unsigned long long  uint64_t;
-typedef signed   long long  sint64_t;
+typedef unsigned long long u64;
+typedef signed long long s64;
 #else
-typedef unsigned long       uint64_t;
-typedef signed   long       sint64_t;
+typedef unsigned long u64;
+typedef signed long s64;
 #endif /* ifdef WIN32 */
 
-typedef unsigned int        uint32_t;
-typedef signed   int        sint32_t;
+typedef unsigned int u32;
+typedef signed int s32;
 
-typedef unsigned short      uint16_t;
-typedef signed   short      sint16_t;
+typedef unsigned short u16;
+typedef signed short s16;
 
-typedef unsigned char       uint8_t;
-typedef signed   char       sint8_t;
+typedef unsigned char u8;
+typedef signed char s8;
 
-typedef          char       uchar_t;
-typedef signed   char       schar_t;
+typedef char uchar;
+typedef signed char schar;
 
-typedef unsigned short      wuchar_t;
-typedef signed   short      wschar_t;
+typedef unsigned short wuchar;
+typedef signed short wschar;
 
-typedef signed   char       *sstr_t;
-typedef          char       *ustr_t;
-typedef signed   short      *wsstr_t;
-typedef unsigned short      *wustr_t;
+typedef signed char *sstr;
+typedef char *ustr;
+typedef signed short *wsstr;
+typedef unsigned short *wustr;
 
-typedef uint64_t            size_t;
-
-#ifndef __cplusplus
-typedef char  bool;
-#endif /* ifndef __cplusplus */
+typedef u64 usize;
 
 #ifndef __cplusplus
-typedef char bool;
-#define true  (uint8_t) 1
-#define false (uint8_t) 0
+#define true (u8)1
+#define false (u8)0
 #endif // !__cplusplus
 
-#define NULL (void *) 0
+#define NULL (void *)0
 
 #endif /* ifndef STDINT_H */

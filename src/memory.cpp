@@ -5,18 +5,19 @@
 #undef hide_copyright
 
 #include <lib.hpp>
+using namespace efi::types;
 
-void *memcpy(void *dest, const void *src, uint64_t n)
+void *memcpy(void *dest, const void *src, u64 n)
 {
-    for (uint64_t i = 0; i < n; i++) {
+    for (u64 i = 0; i < n; i++) {
         ((char *)dest)[i] = ((char *)src)[i];
     }
     return dest;
 }
 
-int memcmp(const void *dest, const void *src, uint64_t n)
+int memcmp(const void *dest, const void *src, u64 n)
 {
-    for (uint64_t i = 0; i < n; i++) {
+    for (u64 i = 0; i < n; i++) {
         if (((char *)dest)[i] != ((char *)src)[i])
             return 1;
     }

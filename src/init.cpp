@@ -11,14 +11,18 @@
 #include <lib.hpp>
 #include <err.hpp>
 
-global_t global = { 0 };
+global_t global = { 0, 0, 0, //
+    0, 0, 0, 0, //
+    0, 0, 0, 0, //
+    0, 0, 0, 0 };
+using namespace efi::types;
 
 void efi_debug_variable()
 {
-    efi_status status;
-    uint32_t attributes;
-    uint64_t data_size;
-    uint64_t new_efi_debug;
+    efi::status status;
+    u32 attributes;
+    u64 data_size;
+    u64 new_efi_debug;
 
     data_size = sizeof(global.efi_debug);
     status = global.runtime->variable.get_variable((short *)u"EFIDebug",
@@ -27,7 +31,7 @@ void efi_debug_variable()
         global.efi_debug = new_efi_debug;
     }
 }
-void initialize_lib(efi_handle_t ImageHandle, efi_system_table_t *SystemTable)
+void initialize_lib(handle ImageHandle, efi::system_table *SystemTable)
 {
     global.sys = SystemTable;
     global.boot = SystemTable->boot_services;
@@ -40,30 +44,30 @@ void initialize_lib(efi_handle_t ImageHandle, efi_system_table_t *SystemTable)
 }
 void shutdown()
 {
-    global.runtime->reset_system(EFI_RESET_SHUTDOWN, 0, 0, nullptr);
+    global.runtime->reset_system(efi::reset_type::SHUTDOWN, 0, 0, nullptr);
     __builtin_unreachable();
 }
 
-void exit(efi_status exit_status, sint64_t data_size, sint16_t *data)
+void exit(status exit_status, s64 data_size, s16 *data)
 {
     global.runtime->reset_system(
-        EFI_RESET_SHUTDOWN, exit_status, data_size, data);
+        efi::reset_type::SHUTDOWN, exit_status, data_size, data);
     __builtin_unreachable();
 }
 
-efi_status find_video_mode(input efi_graphics_output_protocol_t *const protocol,
-    input const uint32_t target_width, input const uint32_t target_height,
-    input const efi_graphics_pixel_format_t target_pixel_format,
-    output uint64_t *video_mode)
+status find_video_mode(input efi::graphics_output_protocol *const protocol,
+    input const u32 target_width, input const u32 target_height,
+    input const efi::graphics_pixel_format target_pixel_format,
+    output u64 *video_mode)
 {
     /** Program status. */
-    efi_status status;
+    status status;
     /** The size of the video mode info struct. */
-    uint64_t size_of_mode_info;
+    u64 size_of_mode_info;
     /** The video mode info struct. */
-    efi_graphics_output_mode_information_t *mode_info;
+    efi::graphics_output_mode_information *mode_info;
 
-    uint64_t i = 0;
+    u64 i = 0;
     for (i = 0; i < protocol->mode->max_mode; i++) {
         status = protocol->query_mode(i, &size_of_mode_info, &mode_info);
         if (EFI_ERROR(status)) {
@@ -80,13 +84,12 @@ efi_status find_video_mode(input efi_graphics_output_protocol_t *const protocol,
 
     return EFI_UNSUPPORTED;
 }
-efi_status set_graphics_mode(
-    input efi_graphics_output_protocol_t *const protocol,
-    input const uint32_t target_width, input const uint32_t target_height,
-    input const efi_graphics_pixel_format_t target_pixel_format)
+status set_graphics_mode(input efi::graphics_output_protocol *const protocol,
+    input const u32 target_width, input const u32 target_height,
+    input const efi::graphics_pixel_format target_pixel_format)
 {
-    efi_status status = 0;
-    uint64_t graphics_mode_num = 0;
+    status status = 0;
+    u64 graphics_mode_num = 0;
 
     status = find_video_mode(protocol, target_width, target_height,
         target_pixel_format, &graphics_mode_num);
@@ -98,11 +101,11 @@ efi_status set_graphics_mode(
     return status;
 }
 
-static void find_bits(uint32_t mask, uint8_t *pos_size)
+static void find_bits(u32 mask, u8 *pos_size)
 {
-    uint32_t tmp;
-    uint8_t lo = 0;
-    uint8_t hi = 0;
+    u32 tmp;
+    u8 lo = 0;
+    u8 hi = 0;
 
     if (mask == 0) {
         pos_size[0] = 0;
@@ -124,25 +127,25 @@ static void find_bits(uint32_t mask, uint8_t *pos_size)
     }
 
     pos_size[1] = lo;
-    pos_size[0] = (uint8_t)(hi - lo + 1);
+    pos_size[0] = (u8)(hi - lo + 1);
 }
 
-void init_graphics(efi_handle_t img_handle, void *linux_kernel_screen_info)
+void init_graphics(handle img_handle, void *linux_kernel_screen_info)
 {
     struct screen_info *screen_info =
         reinterpret_cast<struct screen_info *>(linux_kernel_screen_info);
-    efi_graphics_output_protocol_t *graphics_out_proto = nullptr;
-    efi_guid_t gra_out_guid = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;
-    efi_status s = 0;
+    efi::graphics_output_protocol *graphics_out_proto = nullptr;
+    guid gra_out_guid = GRAPHICS_OUTPUT_PROTOCOL_GUID;
+    status s = 0;
     s = global.boot->open_protocol(global.sys->console_out_handle,
         &gra_out_guid, (void **)&graphics_out_proto, img_handle, NULL,
-        EFI_OPEN_PROTOCOL_BY_HANDLE_PROTOCOL);
+        OPEN_PROTOCOL_BY_HANDLE_PROTOCOL);
     ON_ERR(s, , "can't connect GO proto to cout handle\r\n");
     if (graphics_out_proto) {
         s = set_graphics_mode(graphics_out_proto, 640 * 3, 480 * 3,
-            efi_graphics_pixel_format_t::PIXEL_BGR_RESERVED_8BIT_PER_COLOR);
+            efi::graphics_pixel_format::PIXEL_BGR_RESERVED_8BIT_PER_COLOR);
 
-        efi_graphics_output_mode_information_t *info =
+        efi::graphics_output_mode_information *info =
             graphics_out_proto->mode->info;
 
         ON_ERR(s, , "can't set graphics mode\r\n");
@@ -157,7 +160,7 @@ void init_graphics(efi_handle_t img_handle, void *linux_kernel_screen_info)
             screen_info->lfb_linelength * screen_info->lfb_height;
         screen_info->orig_video_isVGA = VIDEO_TYPE_EFI;
 
-        if (info->pixel_format == efi_graphics_pixel_format_t::PIXEL_BIT_MASK) {
+        if (info->pixel_format == efi::graphics_pixel_format::PIXEL_BIT_MASK) {
             find_bits(info->pixel_information.red_mask, &screen_info->red_size);
             find_bits(
                 info->pixel_information.blue_mask, &screen_info->blue_size);
@@ -187,28 +190,31 @@ void init_graphics(efi_handle_t img_handle, void *linux_kernel_screen_info)
 
 void setup_kernel_paging()
 {
-    uint64_t old_cr3;
+    u64 old_cr3;
     asm volatile("mov %%cr3, %0" : "=r"(old_cr3));
-    uint64_t *old_pml4 = (uint64_t *)(old_cr3 & ~0xFFFULL); // mask off flags
+    u64 *old_pml4 = (u64 *)(old_cr3 & ~0xFFFULL); // mask off flags
 
     // Allocate a new writable PML4
-    efi_physical_addr_t new_pml4_phys = 0;
-    global.boot->memory.allocate_pages(efi_allocate_type_t::ALLOCATE_ANY_PAGES,
-        efi_memory_type_t::LOADER_DATA, 1, &new_pml4_phys);
-    uint64_t *new_pml4 = (uint64_t *)new_pml4_phys;
+    efi::memory::physical_addr new_pml4_phys = 0;
+    global.boot->memory.allocate_pages(
+        efi::memory::allocate_type::ALLOCATE_ANY_PAGES,
+        efi::memory::type::LOADER_DATA, 1, &new_pml4_phys);
+    u64 *new_pml4 = (u64 *)new_pml4_phys;
 
     // Copy UEFI's entire PML4 into our new one
     global.boot->copy_mem(new_pml4, old_pml4, 0x1000);
 
     // Allocate higher-half tables
-    uint64_t *pdpt, *pd;
-    efi_physical_addr_t pdpt_phys = 0, pd_phys = 0;
-    global.boot->memory.allocate_pages(efi_allocate_type_t::ALLOCATE_ANY_PAGES,
-        efi_memory_type_t::LOADER_DATA, 1, &pdpt_phys);
-    global.boot->memory.allocate_pages(efi_allocate_type_t::ALLOCATE_ANY_PAGES,
-        efi_memory_type_t::LOADER_DATA, 1, &pd_phys);
-    pdpt = (uint64_t *)pdpt_phys;
-    pd = (uint64_t *)pd_phys;
+    u64 *pdpt, *pd;
+    efi::memory::physical_addr pdpt_phys = 0, pd_phys = 0;
+    global.boot->memory.allocate_pages(
+        efi::memory::allocate_type::ALLOCATE_ANY_PAGES,
+        efi::memory::type::LOADER_DATA, 1, &pdpt_phys);
+    global.boot->memory.allocate_pages(
+        efi::memory::allocate_type::ALLOCATE_ANY_PAGES,
+        efi::memory::type::LOADER_DATA, 1, &pd_phys);
+    pdpt = (u64 *)pdpt_phys;
+    pd = (u64 *)pd_phys;
     global.boot->set_mem(pdpt, 0x1000, 0);
     global.boot->set_mem(pd, 0x1000, 0);
 
@@ -222,19 +228,19 @@ void setup_kernel_paging()
     asm volatile("mov %0, %%cr3" ::"r"(new_pml4_phys) : "memory");
 }
 
-efi_status init_mmap(struct boot_params *boot_params, uint64_t *memory_map_key)
+status init_mmap(struct boot_params *boot_params, u64 *memory_map_key)
 {
-    efi_memory_descriptor_t *mmap = nullptr;
-    uint64_t memory_map_size = 0;
-    uint64_t descriptor_size = 0;
-    uint32_t descriptor_version = 0;
-    efi_status s = global.boot->memory.get_memory_map(
+    efi::memory::descriptor *mmap = nullptr;
+    u64 memory_map_size = 0;
+    u64 descriptor_size = 0;
+    u32 descriptor_version = 0;
+    status s = global.boot->memory.get_memory_map(
         &memory_map_size, nullptr, memory_map_key, &descriptor_size, nullptr);
 
     if (s & EFI_BUFFER_TOO_SMALL) {
         memory_map_size += (descriptor_size * 4);
         s = global.boot->memory.allocate_pool(
-            efi_memory_type_t::LOADER_DATA, memory_map_size, (void **)&mmap);
+            efi::memory::type::LOADER_DATA, memory_map_size, (void **)&mmap);
         ON_ERR(s, return s, "Failed to allocate memory map pool\r\n");
     } else {
         ON_ERR(s, return s, "Unexpected MMap probe status\r\n");
@@ -247,16 +253,16 @@ efi_status init_mmap(struct boot_params *boot_params, uint64_t *memory_map_key)
     boot_params->efi_info.efi_memdesc_size = descriptor_size;
     boot_params->efi_info.efi_memdesc_version = descriptor_version;
     boot_params->efi_info.efi_memmap_size = memory_map_size;
-    boot_params->efi_info.efi_memmap = (uint32_t)(uint64_t)mmap;
-    boot_params->efi_info.efi_memmap_hi = ((uint64_t)mmap >> 32);
+    boot_params->efi_info.efi_memmap = (u32)(u64)mmap;
+    boot_params->efi_info.efi_memmap_hi = ((u64)mmap >> 32);
     return 0;
 }
-efi_status load_root_fs(efi_file_t **root_fs)
+status load_root_fs(efi::file **root_fs)
 {
-    efi_guid_t gEfiSimpleFileSystemProtocolGuid =
-        EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
-    efi_simple_file_system_protocol_t *fs_proto = nullptr;
-    efi_status s = global.boot->locate_protocol(
+    efi::guid gEfiSimpleFileSystemProtocolGuid =
+        SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
+    efi::simple_file_system_protocol *fs_proto = nullptr;
+    status s = global.boot->locate_protocol(
         &gEfiSimpleFileSystemProtocolGuid, NULL, (void **)&fs_proto);
 
     if (EFI_ERROR(s)) {

@@ -1,5 +1,6 @@
 CompileFlags:
   Add:
+    - -Wextra
     - -target
     - x86_64-unknown-linux-gnu
     - -I../include/kernel

@@ -7,57 +7,58 @@
 #include "types.hpp"
 #include <err.hpp>
 #include <lib.hpp>
+using namespace efi;
+using namespace types;
 
 #define VA __va_list_tag *
 
-uint64_t print_str(ustr_t str, simple_text_output_interface_t *out);
-uint64_t print_wstr(wustr_t str, simple_text_output_interface_t *out);
-uint64_t print_long(sint64_t val, simple_text_output_interface_t *out);
-uint64_t print_ptr(void *val, simple_text_output_interface_t *out);
+u64 print_str(ustr str, simple_text_output_interface *out);
+u64 print_wstr(wustr str, simple_text_output_interface *out);
+u64 print_long(s64 val, simple_text_output_interface *out);
+u64 print_ptr(void *val, simple_text_output_interface *out);
 /*
  * @precision: float 7 and double 15 precision
  */
-uint64_t print_double(
-    double val, char precision, simple_text_output_interface_t *out);
+u64 print_double(double val, char precision, simple_text_output_interface *out);
 
-uint64_t printf(const ustr_t fmt, ...)
+u64 printf(const ustr fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    uint64_t out = vprintf(fmt, args, global.sys->cout);
+    u64 out = vprintf(fmt, args, global.sys->cout);
     va_end(args);
     return out;
 }
-uint64_t wprintf(wustr_t fmt, ...)
+u64 wprintf(wustr fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    uint64_t out = vwprintf(fmt, args, global.sys->cout);
-    va_end(args);
-    return out;
-}
-
-uint64_t errorf(ustr_t fmt, ...)
-{
-    va_list args;
-    va_start(args, fmt);
-    uint64_t out = vprintf(fmt, args, global.sys->stderr);
-    va_end(args);
-    return out;
-}
-uint64_t werrorf(wustr_t fmt, ...)
-{
-    va_list args;
-    va_start(args, fmt);
-    uint64_t out = vwprintf(fmt, args, global.sys->stderr);
+    u64 out = vwprintf(fmt, args, global.sys->cout);
     va_end(args);
     return out;
 }
 
-uint64_t vprintf(ustr_t str, va_list args, simple_text_output_interface_t *out)
+u64 errorf(ustr fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+    u64 out = vprintf(fmt, args, global.sys->stderr);
+    va_end(args);
+    return out;
+}
+u64 werrorf(wustr fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+    u64 out = vwprintf(fmt, args, global.sys->stderr);
+    va_end(args);
+    return out;
+}
+
+u64 vprintf(ustr str, va_list args, simple_text_output_interface *out)
 {
     short buff[256] = { 0 };
-    uint64_t res_len = 0;
+    u64 res_len = 0;
     unsigned char n = 0;
 
     char c = *str;
@@ -81,28 +82,28 @@ uint64_t vprintf(ustr_t str, va_list args, simple_text_output_interface_t *out)
         switch (str[1]) {
         case 'l':
             if (str[2] == 's') {
-                res_len += print_wstr(va_arg(args, wustr_t), out);
+                res_len += print_wstr(va_arg(args, wustr), out);
             } else if (str[2] == 'd') {
-                res_len += print_long(va_arg(args, uint64_t), out);
+                res_len += print_long(va_arg(args, u64), out);
             } else if (str[2] == 'f') {
                 res_len += print_double(va_arg(args, double), 15, out);
             }
             str += 1;
             break;
         case 's':
-            res_len += print_str(va_arg(args, ustr_t), out);
+            res_len += print_str(va_arg(args, ustr), out);
             break;
         case 'f':
             res_len += print_double(va_arg(args, double), 7, out);
             break;
         case 'd':
-            res_len += print_long(va_arg(args, uint32_t), out);
+            res_len += print_long(va_arg(args, u32), out);
             break;
         case 'p':
             res_len += print_ptr(va_arg(args, void *), out);
             break;
         case '%':
-            out->output_string((wsstr_t)u"%");
+            out->output_string((wsstr)u"%");
             n++;
             res_len++;
             break;
@@ -113,12 +114,12 @@ uint64_t vprintf(ustr_t str, va_list args, simple_text_output_interface_t *out)
             break;
         }
         default:
-            out->output_string((wsstr_t)u"%");
+            out->output_string((wsstr)u"%");
             res_len++;
             if (str[1]) {
                 int s = str[1];
                 s &= 0x0000ffff;
-                out->output_string((wsstr_t)&s);
+                out->output_string((wsstr)&s);
                 str--;
                 res_len++;
             }
@@ -132,11 +133,10 @@ uint64_t vprintf(ustr_t str, va_list args, simple_text_output_interface_t *out)
     }
     return res_len;
 }
-uint64_t vwprintf(
-    wustr_t str, va_list args, simple_text_output_interface_t *out)
+u64 vwprintf(wustr str, va_list args, simple_text_output_interface *out)
 {
     short buff[256] = { 0 };
-    uint64_t res_len = 0;
+    u64 res_len = 0;
     unsigned char n = 0;
 
     short c = *str;
@@ -160,19 +160,19 @@ uint64_t vwprintf(
         switch (str[1]) {
         case 'l':
             if (str[2] == 's') {
-                res_len += print_wstr(va_arg(args, wustr_t), out);
+                res_len += print_wstr(va_arg(args, wustr), out);
             } else if (str[2] == 'd') {
-                res_len += print_long(va_arg(args, uint64_t), out);
+                res_len += print_long(va_arg(args, u64), out);
             } else if (str[2] == 'f') {
                 res_len += print_double(va_arg(args, double), 15, out);
             }
             str += 1;
             break;
         case 's':
-            res_len += print_str(va_arg(args, ustr_t), out);
+            res_len += print_str(va_arg(args, ustr), out);
             break;
         case 'd':
-            res_len += print_long(va_arg(args, uint32_t), out);
+            res_len += print_long(va_arg(args, u32), out);
             break;
         case 'p':
             res_len += print_ptr(va_arg(args, void *), out);
@@ -212,51 +212,51 @@ uint64_t vwprintf(
     return res_len;
 }
 
-uint64_t print_str(ustr_t str, simple_text_output_interface_t *out)
+u64 print_str(ustr str, simple_text_output_interface *out)
 {
-    uint64_t res_len = 0;
+    u64 res_len = 0;
 
     char c = *str;
     while (c) {
         int s = c;
         s &= 0x0000ffff;
-        out->output_string((wsstr_t)&s);
+        out->output_string((wsstr)&s);
         res_len++;
         c = *(++str);
     }
     return res_len;
 }
 
-uint64_t print_wstr(wustr_t str, simple_text_output_interface_t *out)
+u64 print_wstr(wustr str, simple_text_output_interface *out)
 {
-    uint64_t res_len = 0;
+    u64 res_len = 0;
 
     int c = *str;
     while (c) {
         c &= 0x0000ffff;
-        out->output_string((wsstr_t)&c);
+        out->output_string((wsstr)&c);
         res_len++;
         c = *(++str);
     }
     return res_len;
 }
 
-uint64_t print_long(sint64_t val, simple_text_output_interface_t *out)
+u64 print_long(s64 val, simple_text_output_interface *out)
 {
     if (!val) {
-        out->output_string((wsstr_t)u"0");
+        out->output_string((wsstr)u"0");
         return 1;
     }
-    uint64_t len = 0;
+    u64 len = 0;
     if (val < 0) {
         val = -val;
-        out->output_string((wsstr_t)u"-");
+        out->output_string((wsstr)u"-");
         len++;
     }
 
     char zeros = 0;
-    uint64_t rev = 0;
-    uint64_t x = val;
+    u64 rev = 0;
+    u64 x = val;
     while (!(x % 10)) {
         x /= 10;
         zeros++;
@@ -273,10 +273,10 @@ uint64_t print_long(sint64_t val, simple_text_output_interface_t *out)
         s = (rev % 10) + 0x30;
         s &= 0x000000ff;
         rev /= 10;
-        out->output_string((wsstr_t)&s);
+        out->output_string((wsstr)&s);
     }
     for (char i = 0; i < zeros; i++) {
-        out->output_string((wsstr_t)u"0");
+        out->output_string((wsstr)u"0");
     }
     return len;
 }
@@ -284,15 +284,14 @@ uint64_t print_long(sint64_t val, simple_text_output_interface_t *out)
 /*
  * @precision: float 7 and double 15 precision
  */
-uint64_t print_double(
-    double val, char precision, simple_text_output_interface_t *out)
+u64 print_double(double val, char precision, simple_text_output_interface *out)
 {
     if (!val) {
-        out->output_string((wsstr_t)u"0");
+        out->output_string((wsstr)u"0");
         return 1;
     }
-    uint64_t floor_val = (int)val;
-    uint64_t res_len = print_long(floor_val, out);
+    u64 floor_val = (int)val;
+    u64 res_len = print_long(floor_val, out);
     if (val < 0) {
         val = -val;
         floor_val = (int)val;
@@ -305,7 +304,7 @@ uint64_t print_double(
     }
     // Decimal
     res_len++;
-    out->output_string((wsstr_t)u".");
+    out->output_string((wsstr)u".");
 
     while (precision--) {
         diff *= 10;
@@ -313,23 +312,23 @@ uint64_t print_double(
         diff -= digit;
         int s = digit + 0x30;
         s &= 0x0000ffff;
-        out->output_string((wsstr_t)&s);
+        out->output_string((wsstr)&s);
         res_len++;
     }
 
     return res_len;
 }
-uint64_t print_ptr(void *val_, simple_text_output_interface_t *out)
+u64 print_ptr(void *val_, simple_text_output_interface *out)
 {
     out->output_string((short *)u"0x");
     if (val_ == NULL) {
-        out->output_string((wsstr_t)u"0");
+        out->output_string((wsstr)u"0");
         return 3;
     }
 
-    uint64_t len = 2;
-    uint64_t val = (uint64_t)val_;
-    uint64_t ptr = 0;
+    u64 len = 2;
+    u64 val = (u64)val_;
+    u64 ptr = 0;
     char zeros = 0;
 
     while (!(val & 0xf)) {
@@ -342,7 +341,7 @@ uint64_t print_ptr(void *val_, simple_text_output_interface_t *out)
         val >>= 4;
     }
 
-    wschar_t buff[2] = { 0 };
+    wschar buff[2] = { 0 };
     while (ptr) {
         char chr = ptr & 0xf;
         if (chr < 10) {
@@ -357,13 +356,13 @@ uint64_t print_ptr(void *val_, simple_text_output_interface_t *out)
     }
 
     for (char i = 0; i < zeros; i++) {
-        out->output_string((wsstr_t)u"0");
+        out->output_string((wsstr)u"0");
     }
     len += zeros;
     return len;
 }
 
-void efi_error(efi_status status, ustr_t fmt, ...)
+void efi_error(status status, ustr fmt, ...)
 {
     switch (status) {
     case EFI_SUCCESS:
@@ -480,7 +479,7 @@ void efi_error(efi_status status, ustr_t fmt, ...)
     vprintf(fmt, args, global.sys->cout);
     va_end(args);
 }
-void wefi_errorf(efi_status status, wustr_t fmt, ...)
+void wefi_errorf(status status, wustr fmt, ...)
 {
     switch (status) {
     case EFI_SUCCESS:

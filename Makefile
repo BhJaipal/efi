@@ -1,4 +1,4 @@
-CFLAGS  = -ffreestanding -fshort-wchar -mno-red-zone -mabi=ms -Wall -Wextra
+CFLAGS  = -ffreestanding -fshort-wchar -mno-red-zone -mabi=ms -Wall -Wextra -Wno-write-strings -Wno-narrowing -Wno-missing-field-initializers
 LDFLAGS = -nostdlib \
 			--subsystem 10 \
 			--entry efi_main \
@@ -28,7 +28,7 @@ PRINT_STEP       = @printf "  $(YELLOW)%-10s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2
 PRINT_STEP_CC    = @printf "  $(BLUE)%-10s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
 PRINT_STEP_MSDOS = @printf "  $(CYAN)%-10s$(NC)  $(BOLD)%s$(NC)\n" "$(1)" "$(2)"
 
-SRC := $(wildcard src/*.c)
+SRC := $(wildcard src/*.cpp)
 ELF_OBJ = $(foreach src, $(wildcard kernel/*.c), build/$(basename $(src)).o)
 OBJ := $(foreach src, $(SRC), $(call SRC_to_OBJ,$(src)))
 
@@ -98,7 +98,7 @@ init:
 	touch    build/config/BOOT=build:virt-addr.efi
 	touch    build/config/IMG=msutil.img
 
-build/%.o: %.c
+build/%.o: %.cpp
 	$(call PRINT_STEP_CC, "CC.EFI", $(<:.c=.o))
 	@$(CC) -funsigned-char -Iinclude -Iinclude/kernel $(CFLAGS) -Wall -c $< -o $@
 

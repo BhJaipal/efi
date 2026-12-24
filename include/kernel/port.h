@@ -13,12 +13,12 @@
  * @param port device port
  * @retval outputs value from input port
  */
-uint8_t inb(uint16_t port);
+u8 inb(u16 port);
 /*!
  * inb `%[value]`, `%[port]`
  * @param port device port
  * @param val sent value
  */
-void outb(uint16_t port, uint8_t val);
+void outb(u16 port, u8 val);
 
 #endif

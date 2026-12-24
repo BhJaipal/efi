@@ -6,28 +6,30 @@
 #define hide_copyright
 #undef hide_copyright
 
-#define Elf_Ident_Magic (char[4]){ 0x7f, 'E', 'L', 'F' }
+#define Elf_Ident_Magic { 0x7f, 'E', 'L', 'F' }
 
-#include "types.hpp"
+namespace efi::types
+{
+#include "kernel/stdint.h"
 
-typedef enum : uint8_t {
+typedef enum : u8 {
     ELFCLASSNONE = 0x00,
     ELFCLASS32 = 0x01,
     ELFCLASS64 = 0x02,
-} ei_class_t;
+} ei_class;
 
-typedef enum : uint8_t {
+typedef enum : u8 {
     ELFDATANONE = 0x00, /* Unknown */
     ELFDATA2LSB = 0x01, /* 2's complement little-endian */
     ELFDATA2MSB = 0x02, /* 2's complement big-endian */
-} ei_data_t;
+} ei_data;
 
-typedef enum : uint8_t {
+typedef enum : u8 {
     NONE = 0x00,
     CURRENT = 0x01,
-} ei_version_t;
+} ei_version;
 
-typedef enum : uint8_t {
+typedef enum : u8 {
     EI_OSABI_SYSV = 0x00,
     EI_OSABI_HPUX = 0x01,
     EI_OSABI_NetBSD = 0x02,
@@ -48,31 +50,31 @@ typedef enum : uint8_t {
     EI_OSABI_OpenVOS = 0x12,
     EI_OSABI_ARM_EABI = 0x40,
     EI_OSABI_STANDALONE = 0xFF,
-} ei_osabi_t;
+} ei_osabi;
 
 /* Elf Ident magic length */
 #define EI_NIDENT 4
 
-typedef struct e_ident_t {
-    uchar_t ei_magic[EI_NIDENT];
-    ei_class_t ei_class; /* CPU architecture, bit size */
-    ei_data_t
+struct e_ident {
+    uchar ei_magic[EI_NIDENT];
+    ei_class ei_class; /* CPU architecture, bit size */
+    ei_data
         ei_data; /* data encoding of the processor-specific data, invalid, little endian, big endian */
-    ei_version_t ei_version; /* ELF version */
-    ei_osabi_t ei_osabi; /* operating system and ABI */
-    uint8_t ei_abiversion; /* ABI version */
-    uint8_t padding[7];
-} e_ident_t;
+    ei_version ei_version; /* ELF version */
+    ei_osabi ei_osabi; /* operating system and ABI */
+    u8 ei_abiversion; /* ABI version */
+    u8 padding[7];
+};
 
-typedef enum : uint16_t {
+typedef enum : u16 {
     ET_NONE = 0x0000, /* An unknown type */
     ET_REL = 0x0001, /* A relocatable file. */
     ET_EXEC = 0x0002, /* An executable file. */
     ET_DYN = 0x0003, /* A shared object. */
     ET_CORE = 0x0004, /* A core file. */
-} e_type_t;
+} e_type;
 
-typedef enum : uint16_t {
+typedef enum : u16 {
     EM_NONE = 0x0000,
     EM_M32 = 0x0001,
     EM_SPARC = 0x0002,
@@ -256,7 +258,7 @@ typedef enum : uint16_t {
     EM_MOXIE = 0x00DF,
     EM_AMDGPU = 0x00E0,
     EM_RISCV = 0x00F3,
-} e_machine_t;
+} e_machine;
 
 /* Values for Elf64_Ehdr.e_flags.  */
 typedef enum {
@@ -270,37 +272,37 @@ typedef enum {
     EF_SPARC_SUN_US1 = 0x000200, /* Sun UltraSPARC1 extensions */
     EF_SPARC_HAL_R1 = 0x000400, /* HAL R1 extensions */
     EF_SPARC_SUN_US3 = 0x000800, /* Sun UltraSPARCIII extensions */
-} e_flags_t;
+} e_flags;
 
 typedef struct {
-    e_ident_t e_ident;
-    e_type_t e_type; /* object file type */
-    e_machine_t e_machine; /* Architechture */
-    uint32_t e_version;
+    e_ident e_ident;
+    e_type e_type; /* object file type */
+    e_machine e_machine; /* Architechture */
+    u32 e_version;
 #ifdef __x86_64
-    uint64_t e_entry;
+    u64 e_entry;
 #else
-    uint32_t e_entry;
+    u32 e_entry;
 #endif /* ifdef __x86_64 */
 
 #ifdef __x86_64
-    uint64_t e_phoff; /* Program header location/ starting point */
-    uint64_t e_shoff; /* Section header location/ starting point */
+    u64 e_phoff; /* Program header location/ starting point */
+    u64 e_shoff; /* Section header location/ starting point */
 #else
-    uint32_t e_phoff;
-    uint32_t e_shoff;
+    u32 e_phoff;
+    u32 e_shoff;
 #endif /* ifdef __x86_64 */
 
-    e_flags_t e_flags; /* Processor flags */
-    uint16_t e_ehsize; /* ELF header size */
-    uint16_t e_phentsize; /* Program header size */
-    uint16_t e_phnum; /* Program header count */
-    uint16_t e_shentsize; /* Section header size */
-    uint16_t e_shnum; /* Section header count */
-    uint16_t e_shstrndx; /* Section header last index */
-} Elf64_hdr_t;
+    e_flags e_flags; /* Processor flags */
+    u16 e_ehsize; /* ELF header size */
+    u16 e_phentsize; /* Program header size */
+    u16 e_phnum; /* Program header count */
+    u16 e_shentsize; /* Section header size */
+    u16 e_shnum; /* Section header count */
+    u16 e_shstrndx; /* Section header last index */
+} Elf64_hdr;
 
-typedef enum : uint32_t {
+typedef enum : u32 {
     PT_NULL = 0x00,
     PT_LOAD = 0x01,
     PT_DYNAMIC = 0x02,
@@ -319,32 +321,32 @@ typedef enum : uint32_t {
     PT_SUNWSTACK = 0x6FFFFFFB,
     PT_ARM_ARCHEXT = 0x70000000,
     PT_ARM_UNWIND = 0x70000001,
-} p_type_t;
+} p_type;
 
 /* Legal values for p_flags (segment flags).  */
 
-typedef enum : uint32_t {
+typedef enum : u32 {
     PF_X = (1 << 0), /* Segment is executable */
     PF_W = (1 << 1), /* Segment is writable */
     PF_R = (1 << 2), /* Segment is readable */
     PF_MASKOS = 0x0ff00000, /* OS-specific */
     PF_MASKPROC = 0xf0000000, /* Processor-specific */
-} p_flags_t;
+} p_flags;
 
 typedef struct {
-    p_type_t p_type;
-    uint32_t p_flags;
-    uint64_t p_offset;
+    p_type p_type;
+    u32 p_flags;
+    u64 p_offset;
 
-    uint64_t p_vir_addr;
-    uint64_t p_phy_addr;
+    u64 p_vir_addr;
+    u64 p_phy_addr;
 
-    uint64_t p_filesz;
-    uint64_t p_memsz;
-    uint64_t p_align;
-} Elf64_phdr_t;
+    u64 p_filesz;
+    u64 p_memsz;
+    u64 p_align;
+} Elf64_phdr;
 
-typedef enum : uint64_t {
+typedef enum : u64 {
     SHF_WRITE = (1 << 0), /* Writable */
     SHF_ALLOC = (1 << 1), /* Occupies memory during execution */
     SHF_EXECINSTR = (1 << 2), /* Executable */
@@ -364,9 +366,9 @@ typedef enum : uint64_t {
     SHF_EXCLUDE = (
         1U
         << 31), /* Section is excluded unless referenced or allocated (Solaris).*/
-} sh_flags_t;
+} sh_flags;
 
-typedef enum : uint32_t {
+typedef enum : u32 {
     SH_NULL = 0x00,
     SH_PROGBITS = 0x01,
     SH_SYMTAB = 0x02,
@@ -402,32 +404,32 @@ typedef enum : uint32_t {
     SH_ARM_ATTRIBUTES = 0x70000003,
     SH_ARM_DEBUGOVERLAY = 0x70000004,
     SH_ARM_OVERLAYSECTION = 0x70000005,
-} sh_type_t;
+} sh_type;
 
 typedef struct {
-    uint32_t sh_name;
-    sh_type_t sh_type;
-    sh_flags_t sh_flags;
+    u32 sh_name;
+    sh_type sh_type;
+    sh_flags sh_flags;
 
-    uint64_t sh_addr;
-    uint64_t sh_offset;
+    u64 sh_addr;
+    u64 sh_offset;
 
-    uint64_t sh_size;
-    uint32_t sh_link;
-    uint32_t sh_info;
+    u64 sh_size;
+    u32 sh_link;
+    u32 sh_info;
 
-    uint64_t sh_addralign;
-    uint64_t sh_entrysize;
-} Elf64_shdr_t;
+    u64 sh_addralign;
+    u64 sh_entrysize;
+} Elf64_shdr;
 
-typedef enum : uint8_t {
+typedef enum : u8 {
     DEFAULT = 0x00,
     INTERNAL = 0x01,
     HIDDEN = 0x02,
     PROTECTED = 0x03,
-} stv_t;
+} stv;
 
-typedef enum : uint8_t {
+typedef enum : u8 {
     STT_NOTYPE = 0, /* Symbol type is unspecified */
     STT_OBJECT = 1, /* Symbol is a data object */
     STT_FUNC = 2, /* Symbol is a code object */
@@ -441,9 +443,9 @@ typedef enum : uint8_t {
     STT_HIOS = 12, /* End of OS-specific */
     STT_LOPROC = 13, /* Start of processor-specific */
     STT_HIPROC = 15, /* End of processor-specific */
-} st_type_t;
+} st_type;
 
-typedef enum : uint8_t {
+typedef enum : u8 {
     STB_LOCAL = 0, /* Local symbol */
     STB_GLOBAL = 1, /* Global symbol */
     STB_WEAK = 2, /* Weak symbol */
@@ -453,20 +455,21 @@ typedef enum : uint8_t {
     STB_HIOS = 12, /* End of OS-specific */
     STB_LOPROC = 13, /* Start of processor-specific */
     STB_HIPROC = 15, /* End of processor-specific */
-} st_bind_t;
+} st_bind;
 
 typedef struct {
-    st_bind_t st_bind : 4;
-    st_type_t st_type : 4;
-} st_info_t;
+    st_bind st_bind : 4;
+    st_type st_type : 4;
+} st_info;
 
 typedef struct {
-    uint32_t st_name;
-    st_info_t st_info;
-    stv_t st_other;
-    uint16_t st_shndx;
-    uint64_t st_value;
-    uint64_t st_size;
-} Elf64_sym_t;
+    u32 st_name;
+    st_info st_info;
+    stv st_other;
+    u16 st_shndx;
+    u64 st_value;
+    u64 st_size;
+} Elf64_sym;
+}
 
 #endif /* ifndef ELF_H */

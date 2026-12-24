@@ -8,6 +8,8 @@
 
 #include "types.hpp"
 
+namespace efi
+{
 #define EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID \
     { 0x387477c2, 0x69c7, 0x11d2,            \
         { 0x8e, 0x39, 0x0, 0xa0, 0xc9, 0x69, 0x72, 0x3b } }
@@ -32,48 +34,48 @@ enum class console_color {
     YELLOW = (BROWN | BRIGHT),
     WHITE = (BLUE | GREEN | RED | BRIGHT),
 };
-constexpr uint8_t text_attr(console_color fg, console_color bg)
+constexpr types::u8 text_attr(console_color fg, console_color bg)
 {
-    return static_cast<uint8_t>(fg) | (static_cast<uint8_t>(bg) << 4);
+    return static_cast<types::u8>(fg) | (static_cast<types::u8>(bg) << 4);
 }
 
-STRUCT(simple_text_output_mode_t, simple_text_output_mode_t);
+STRUCT(simple_text_output_mode, simple_text_output_mode);
 
-struct simple_text_output_mode_t {
-    sint32_t max_mode;
+struct simple_text_output_mode {
+    types::s32 max_mode;
     // current settings
-    sint32_t mode;
-    sint32_t attribute;
-    sint32_t cursor_column;
-    sint32_t cursor_row;
+    types::s32 mode;
+    types::s32 attribute;
+    types::s32 cursor_column;
+    types::s32 cursor_row;
     bool cursor_visible;
 };
 
-STRUCT(simple_text_output_interface_t, simple_text_output_interface_t,
-    efi_simple_text_out_protocol_t);
+STRUCT(simple_text_output_interface, simple_text_output_interface,
+    efi_simple_text_out_protocol);
 
 /** UEFI console error and output */
-struct simple_text_output_interface_t {
+struct simple_text_output_interface {
     /**
 	 * @brief reset stdout/err
 	 * @param extended_verification should do extended verification or not
 	 */
-    CALL_FN(reset, simple_text_output_interface_t,
+    CALL_FN(reset, simple_text_output_interface,
         (input bool, extended_verification));
 
     /**
 	 * Prints string
 	 * @param string
 	 */
-    CALL_FN(output_string, simple_text_output_interface_t,
-        (input sint16_t *, string));
+    CALL_FN(output_string, simple_text_output_interface,
+        (input types::s16 *, string));
 
     /**
 	 * Check if console supports this string
 	 * @param string
 	 */
-    CALL_FN(test_string, simple_text_output_interface_t,
-        (input sint16_t *, string));
+    CALL_FN(test_string, simple_text_output_interface,
+        (input types::s16 *, string));
 
     /**
 	 * Gets console information for a specific mode
@@ -81,39 +83,39 @@ struct simple_text_output_interface_t {
 	 * @param[out] columns
 	 * @param[out] rows
 	 */
-    CALL_FN(query_mode, simple_text_output_interface_t,
-        (input uint64_t, mode_number), (output uint64_t *, columns),
-        (output uint64_t *, rows));
+    CALL_FN(query_mode, simple_text_output_interface,
+        (input types::u64, mode_number), (output types::u64 *, columns),
+        (output efi::types::u64 *, rows));
 
     /**
 	 * @param mode_number
 	 */
-    CALL_FN(set_mode, simple_text_output_interface_t,
-        (input uint64_t, mode_number));
+    CALL_FN(set_mode, simple_text_output_interface,
+        (input types::u64, mode_number));
 
     /**
 	 * @param attribute attributes like foreground and background color
 	 */
-    CALL_FN(set_attribute, simple_text_output_interface_t,
-        (input uint64_t, attribute));
+    CALL_FN(set_attribute, simple_text_output_interface,
+        (input types::u64, attribute));
 
-    CALL_FN_NO_ARGS(clear_screen, simple_text_output_interface_t);
+    CALL_FN_NO_ARGS(clear_screen, simple_text_output_interface);
 
     /**
 	 * @param column
 	 * @param row
 	 */
-    CALL_FN(set_cursor_position, simple_text_output_interface_t,
-        (input uint64_t, column), (input uint64_t, row));
+    CALL_FN(set_cursor_position, simple_text_output_interface,
+        (input types::u64, column), (input efi::types::u64, row));
 
     /**
 	 * @param enable
 	 */
-    CALL_FN(enable_cursor, simple_text_output_interface_t, //
+    CALL_FN(enable_cursor, simple_text_output_interface, //
         (input bool, enable));
 
     /** Current console output mode info */
-    simple_text_output_mode_t *mode;
+    simple_text_output_mode *mode;
 };
 
 // Define's for required EFI Unicode Box Draw character
@@ -190,11 +192,9 @@ struct simple_text_output_interface_t {
         { 0x8e, 0x39, 0x0, 0xa0, 0xc9, 0x69, 0x72, 0x3b } }
 #define SIMPLE_TEXT_INPUT_PROTOCOL EFI_SIMPLE_TEXT_INPUT_PROTOCOL_GUID
 
-STRUCT(efi_input_key_t, efi_input_key_t);
-
-struct efi_input_key_t {
-    uint16_t scan_code;
-    sint16_t unicode_char;
+struct efi_input_key {
+    types::u16 scan_code;
+    types::s16 unicode_char;
 };
 
 // Baseline unicode control chars
@@ -233,25 +233,27 @@ struct efi_input_key_t {
 #define SCAN_ESC 0x0017
 
 /** UEFI console input */
-struct simple_input_interface_t {
+struct simple_input_interface {
     /**
 	 *  @brief Resets keyboard
 	 *  @param extended_verification should do extended verification or not
 	*/
-    CALL_FN(reset, simple_input_interface_t, //
+    CALL_FN(reset, simple_input_interface, //
         (input bool, extended_verification));
 
     /**
 	 *  @brief reads keyboard input
 	 *  @param[out] key read key
 	*/
-    CALL_FN(read_key_stroke_fn, simple_input_interface_t,
-        (output efi_input_key_t *, key));
+    CALL_FN(read_key_stroke_fn, simple_input_interface,
+        (output efi_input_key *, key));
 
     /** @brief Wait for key press or input */
-    efi_event_t wait_for_key;
+    types::event wait_for_key;
 };
 
-typedef simple_input_interface_t efi_simple_text_in_protocol_t;
+typedef simple_input_interface efi_simple_text_in_protocol;
+
+}
 
 #endif // !CON_H
